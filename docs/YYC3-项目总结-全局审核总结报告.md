@@ -191,8 +191,9 @@ src/
 | 命令 | 结果 |
 | ---- | ---- |
 | `tsc --noEmit` | **零错误**（退出码 0） |
-| `vite build` | **成功**，1.43 秒，产出 `dist/` |
-| `check:i18n-coverage.mjs` | **PASS**，中英各 269 键，零缺失 |
+| `vite build` | **成功**，6.22 秒，产出 `dist/` |
+| `check:i18n-coverage.mjs` | **PASS**，中英各 269 键，零缺失，169 个源码引用键全部存在 |
+| GitHub Actions CI（run `50268157003`） | **success**，全部 8 个步骤通过 |
 
 构建产物：
 
@@ -229,15 +230,25 @@ dist/assets/index-<hash>.js     512.67 kB │ gzip: 157.06 kB
 
 ### 6.3 修复措施
 
-新建 `.github/dependabot.yml`，明确三条策略：
+新建 `.github/dependabot.yml`，配置两条更新策略：
 
 1. 根目录 npm 依赖：每周检查，minor 与 patch 合并为单个 PR，控制评审噪音
-2. `/.figma/backup`：**完全忽略** —— 该目录是 Figma Make 平台自动生成的包清单快照，非人工维护，参与审计只会产生重复失败
-3. `@babel/core`：在 `ignore` 中显式排除，并在配置内附注释说明原因与解除条件，便于后续追溯
+2. github-actions：全部合并为单个 PR
 
 同时新建 `.github/workflows/ci.yml`，建立项目此前完全缺失的持续集成流水线。
 
-### 6.4 首次 CI 运行失败与二次修复
+### 6.4 第二轮失败与配置修正
+
+推送后 Dependabot 以新配置重新运行（run `50262620694` / `50262622325`），`@babel/core` 的忽略规则**已确认生效**（日志 `ignore-conditions` 中出现该依赖且 source 指向 `.github/dependabot.yml`），但暴露出两个新问题：
+
+| 问题 | 错误 | 原因 | 修正 |
+| ---- | ---- | ---- | ---- |
+| 根目录任务 | `dependency_file_not_resolvable` | `baseline-browser-mapping` 为传递依赖，pnpm 将其解析到 2.11.45，高于 Dependabot 请求的 2.11.44，Dependabot 无法生成锁文件 | 加入 `ignore` 列表（随 browserslist 一并升级即可） |
+| `/.figma/backup` 任务 | 2 个错误 | `ignore` 仅对 `version-update` 生效，对 `security` 命令无效；`open-pull-requests-limit: 0` 也不阻止安全更新任务运行 | 改用 `exclude-paths` 排除该目录，并移除针对该目录的独立 update 条目 |
+
+> 结论：Dependabot 对 `security` 命令的忽略行为与常规更新不同，需用 `exclude-paths` 而非 `ignore` 来排除目录。
+
+### 6.5 首次 CI 运行失败与二次修复
 
 新工作流首次运行（run ID `50262596506`，2026-12-18）即失败，错误为：
 
@@ -258,10 +269,11 @@ specifiers in the lockfile don't match specifiers in package.json:
 2. 执行 `pnpm install --lockfile-only` 更新锁文件，锁文件中已包含 `@yyc3/i18n-core@3.6.1`
 3. 本地以 `pnpm install --frozen-lockfile` 复现 CI 安装步骤验证通过
 
-### 6.5 验证说明
+### 6.6 验证说明
 
-- **Dependabot**：`dependabot.yml` 的改动将在下一次定时触发时生效（每周一 09:00 Asia/Shanghai）。推送后已确认 Dependabot 以新配置重新运行（run ID `50262602919` / `50262601337`），届时可观察红转绿。
-- **CI**：锁文件修复提交后，工作流将在下一次 push 时重新运行。
+**CI 已验证转绿**：run ID `50268157003`（commit `c299fe1`）全部步骤通过 —— 检出代码、安装 pnpm、安装 Node.js、安装依赖、i18n 词条覆盖率校验、TypeScript 类型检查、构建、上传构建产物，结论为 **success**。
+
+**Dependabot 待验证**：第二轮配置修正（`exclude-paths` + `baseline-browser-mapping` 忽略）将在下一次定时触发时生效（每周一 09:00 Asia/Shanghai）。本次会话中已确认：github-actions 任务与根目录 npm 的常规更新任务均已 **success**，仅安全更新任务受上述两个传递依赖影响。
 
 ## 七、文档架构整理结果
 

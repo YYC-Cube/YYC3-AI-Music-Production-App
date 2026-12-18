@@ -23,32 +23,29 @@ updates:
           - patch
         patterns:
           - "*"
+    # 排除平台自动生成的包清单快照：/.figma/backup 是 Figma Make 平台生成的
+    # package.json 快照（非人工维护），参与安全审计只会产生重复失败。
+    exclude-paths:
+      - "/.figma/backup"
     ignore:
       # @babel/core 为传递依赖（经 @vitejs/plugin-react / babel 插件链引入），
-      # 截至当前版本尚无可用的非漏洞版本，Dependabot 对其发起安全更新会直接失败
-      # 并导致整个 security-update 工作流红标。等待上游发布修复版本后再解除忽略。
-      # 跟踪 issue: https://github.com/YYC-Cube/YYC3-AI-Music-Production-App/issues
+      # 截至当前版本尚无可用的非漏洞版本（最新可解析 7.28.4 < 最低非漏洞版本 7.29.6），
+      # Dependabot 对其发起安全更新会报 security_update_not_possible 并使工作流红标。
+      # 等待上游发布修复版本后再解除忽略。
       - dependency-name: "@babel/core"
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
           - version-update:semver-patch
-
-  # .figma/backup 是 Figma Make 平台自动生成的包清单快照（非人工维护），
-  # 不参与依赖升级与安全审计，避免重复失败。
-  - package-ecosystem: npm
-    directory: "/.figma/backup"
-    schedule:
-      interval: weekly
-      day: monday
-      time: "09:00"
-      timezone: Asia/Shanghai
-    open-pull-requests-limit: 0
-    labels:
-      - dependencies
-      - platform-generated
-    ignore:
-      - dependency-name: "*"
+      # baseline-browser-mapping 为传递依赖（经 browserslist 引入）。
+      # pnpm 会将其解析到高于 Dependabot 请求的版本（2.11.45 > 请求的 2.11.44），
+      # Dependabot 无法生成锁文件并报 dependency_file_not_resolvable。
+      # 该依赖随 browserslist 一并升级，无需单独处理。
+      - dependency-name: "baseline-browser-mapping"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   - package-ecosystem: github-actions
     directory: "/"
