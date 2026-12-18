@@ -35,7 +35,9 @@ complexity: intermediate
 
 本次任务对 YYC³ AI Music Production App 完成了从底层代码理解、全局审核测试、缺陷修复、远程 CI 失败衔接，到文档架构统一、README 徽章体系与开发者文档补全的完整闭环。核心成果是：**清除了 76 项代码缺陷中的全部阻断级与 Critical 级问题，定位并修复了远程 CI 失败根因，接入了 @yyc3/i18n-core 实现中英双语全局覆盖，完成了全端 logo 替换，并建立了项目此前完全缺失的 CI 流水线、测试门禁与开源社区健康文件。**
 
-最终验证状态：TypeScript 类型检查零错误、生产构建成功（1.43 秒）、i18n 词条 259 键中英完全一致。
+任务收尾阶段另行委派独立复核，对已声明的修复逐条验证并扫描新引入缺陷，复核发现的 18 项问题（含 3 项用户可见的 `[i18n:missing]`）已全部修复。
+
+最终验证状态：TypeScript 类型检查零错误、生产构建成功（6.22 秒）、i18n 词条 269 键中英完全一致、169 个源码引用键全部可解析。
 
 ## 二、项目全景与架构理解
 
@@ -137,7 +139,44 @@ src/
 
 补齐了 25 处以上的 ARIA 语义：所有纯图标按钮的 `aria-label`、开关的 `role="switch"` + `aria-checked`、折叠面板的 `aria-expanded` + `aria-controls`、标签页组的 `role="tablist"` + `aria-selected`、表单控件与 `<label>` 的 `htmlFor` 关联、装饰性图片的 `alt=""`、有信息量图片的描述性 `alt`。
 
-### 4.4 未修复项
+### 4.5 独立复核发现并修复的缺陷
+
+本轮完成后另行委派独立复核，对 10 项修复声明逐条验证并扫描新引入缺陷。复核确认 10 条声明中 6 条完全属实、3 条部分属实、1 条不属实，并额外发现 18 项问题。**已全部修复**，其中三项为用户可见缺陷：
+
+| 级别 | 位置 | 问题 | 修复 |
+| ---- | ---- | ---- | ---- |
+| 高 | `VoiceStudio.tsx` | 动态拼键 `t(\`voice.${label.replace(...)}\`)` 产生 `voice.NoiseReduction`（词条为小驼峰），**4 个 AI 增强选项渲染为 `[i18n:missing]`** | `ENHANCEMENTS` 增加显式 `nameKey` 字段，不再从展示文案反推词条键 |
+| 高 | `Create.tsx` | 动态拼键 `t(\`genres.${g.replace(...)}\`)` 对 `'R&B'` 得到 `genres.RB`（词条为 `genres.RnB`），**曲风按钮渲染为 `[i18n:missing]`** | 改为显式 `GENRE_ITEMS` / `MOOD_ITEMS` 映射表 |
+| 高 | `NotFound.tsx` | 新增的 404 页面全文硬编码中文，未接入 `useI18n`，英文界面下仍显示中文 | 新增 `notFound.*` 词条并接入 `useI18n` |
+
+其余已修复项：
+
+| 级别 | 位置 | 问题 | 修复 |
+| ---- | ---- | ---- | ---- |
+| 中 | `Home.tsx` | `t('genres.' + X \|\| 'common.all')` 运算符优先级错误，`\|\|` 兜底永不生效 | 改用 `genreLabelKey()` / `moodLabelKey()` 显式映射 + `??` 兜底 |
+| 中 | `VoiceStudio.tsx` | 卸载时 ObjectURL 回收依赖 state updater 副作用，卸载后不保证执行 | 引入 `objectUrlsRef` 集合，卸载时直接遍历回收 |
+| 中 | `VoiceStudio.tsx` | 卸载时 `mr.stop()` 触发的 `onstop` 会创建永不回收的 ObjectURL | 引入 `isUnmountedRef`，卸载后短路 `onstop` |
+| 中 | `VoiceStudio.tsx` | 上传文件元数据加载失败时 ObjectURL 与 Audio 双泄漏 | 补 `onerror` 分支回收 |
+| 中 | `format.ts` | `Math.floor(NaN)` 导致时长显示为 `NaN:NaN` | 入口加 `Number.isFinite` 守卫 |
+| 中 | `AudioPlayer.tsx` | shuffle / repeat 仅切换本地 state，PlayerContext 无对应语义，属假功能 | 在 PlayerContext 实现真实的随机播放与三态循环（off / all / one），播放结束按模式自动续播 |
+| 中 | `AudioPlayer.tsx` | playlist 按钮无任何 `onClick`，纯空壳 | 移除该按钮，避免误导 |
+| 中 | `PlayerContext.tsx` | `clearTimers` 定义后从未调用，且清理逻辑重复两处 | 卸载 effect 直接 `return clearTimers` 复用 |
+| 中 | `PlayerContext.tsx` | state updater 内执行 `clearInterval` 与 `setState` 副作用 | 拆出独立 `tick` 函数，副作用移出 updater，进度经 `currentTimeRef` 读写 |
+| 低 | `WaveformVisualizer.tsx` / `Sidebar.tsx` | `aria-label` 为硬编码文案 | 补充 `player.waveform` / `common.language` 词条 |
+| 低 | `VoiceStudio.tsx` | 录音名由闭包 `recordings.length` 生成，连续录音可能重名 | 改用 `recordingIndexRef` 自增 + `voice.recordingName` 词条 |
+| 低 | `VoiceStudio.tsx` | `stopRecording` 先 `stop()` 后 `clearTimer()`，时长偶尔多 1 秒 | 调整顺序，先停表 |
+| 低 | `check-i18n-coverage.mjs` | 叶子键正则要求键值同行，跨行书写的词条被漏检 | 归一化跨行写法，词条数由误报的 258 修正为真实值 |
+| 低 | `check-i18n-coverage.mjs` | 硬编码中文扫描依赖 `>` `<` 同行配对，漏检独立成行的 JSX 文本 | 补充扫描规则并在复核中确认 NotFound 的 4 处已被检出 |
+
+### 4.6 校验脚本能力增强
+
+`scripts/check-i18n-coverage.mjs` 现具备**双向校验**能力：既比对中英键集合相等，也反向扫描源码中静态引用的 `t()` 键（当前 169 个），验证其在词条表中确实存在；并对 `genres.*` / `moods.*` 模板字符串校验命名空间存在。
+
+此外新增 `src/app/utils/genres.ts`，集中维护业务枚举值到词条键的显式映射（25 条），杜绝「从展示文案反推词条键」这一类缺陷的再次发生。
+
+运行时实测（esbuild 打包后真实执行 `flatten`）结果：中文 269 键 / 英文 269 键，双向差集为空；25 条映射全部有效；预置曲目的 genre 与 mood 无一遗漏。
+
+### 4.7 未修复项
 
 | 级别 | 位置 | 原因 |
 | ---- | ---- | ---- |
@@ -153,7 +192,7 @@ src/
 | ---- | ---- |
 | `tsc --noEmit` | **零错误**（退出码 0） |
 | `vite build` | **成功**，1.43 秒，产出 `dist/` |
-| `check:i18n-coverage.mjs` | **PASS**，中英各 259 键，零缺失 |
+| `check:i18n-coverage.mjs` | **PASS**，中英各 269 键，零缺失 |
 
 构建产物：
 
@@ -198,9 +237,31 @@ dist/assets/index-<hash>.js     512.67 kB │ gzip: 157.06 kB
 
 同时新建 `.github/workflows/ci.yml`，建立项目此前完全缺失的持续集成流水线。
 
-### 6.4 验证说明
+### 6.4 首次 CI 运行失败与二次修复
 
-`dependabot.yml` 的改动将在**下一次 Dependabot 定时触发时生效**（每周一 09:00 Asia/Shanghai），本次会话无法立即观察到红转绿。CI 工作流将在**本次提交推送到 main 后**首次运行，可通过 `gh run list` 观察结果。
+新工作流首次运行（run ID `50262596506`，2026-12-18）即失败，错误为：
+
+```text
+ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with "frozen-lockfile" because
+pnpm-lock.yaml is not up to date with <ROOT>/package.json
+
+Failure reason:
+specifiers in the lockfile don't match specifiers in package.json:
+* 1 dependencies were added: @yyc3/i18n-core@3.6.1
+```
+
+**根因**：加入 `@yyc3/i18n-core` 依赖后未同步更新 `pnpm-lock.yaml`。本机 `~/.npmrc` 将 `@yyc3` scope 指向私有源且未同步该包，常规 `pnpm install` 无法解析，导致锁文件未能更新。
+
+**修复**：
+
+1. 新建项目级 `.npmrc`，将 `@yyc3` scope 显式指向 npmjs 官方源，使本地与 CI 环境解析一致
+2. 执行 `pnpm install --lockfile-only` 更新锁文件，锁文件中已包含 `@yyc3/i18n-core@3.6.1`
+3. 本地以 `pnpm install --frozen-lockfile` 复现 CI 安装步骤验证通过
+
+### 6.5 验证说明
+
+- **Dependabot**：`dependabot.yml` 的改动将在下一次定时触发时生效（每周一 09:00 Asia/Shanghai）。推送后已确认 Dependabot 以新配置重新运行（run ID `50262602919` / `50262601337`），届时可观察红转绿。
+- **CI**：锁文件修复提交后，工作流将在下一次 push 时重新运行。
 
 ## 七、文档架构整理结果
 
@@ -243,7 +304,7 @@ docs/
 
 - 依赖 `@yyc3/i18n-core@3.6.1`，**必须从 `/browser` 子路径导入**（主入口含 `node:crypto` 与 `node:timers/promises`，会直接导致 Vite 浏览器构建失败）
 - 默认语种 `zh-CN`，侧边栏提供「中文 / EN」一键切换
-- 259 组词条键中英严格对齐，由 `scripts/check-i18n-coverage.mjs` 与 CI 强制校验
+- 269 组词条键中英严格对齐，由 `scripts/check-i18n-coverage.mjs` 与 CI 强制校验
 - 校验脚本具备**双向校验**能力：既比对中英键集合相等，也反向扫描源码中静态引用的 `t()` 键，验证其在词条表中确实存在（本次即借此发现并修正了校验脚本对跨行词条值的漏检）
 - 脚本同时扫描 `.tsx` 中疑似硬编码的中文文案并输出提示
 

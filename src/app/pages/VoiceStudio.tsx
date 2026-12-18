@@ -44,11 +44,17 @@ interface Recording {
   type: 'recorded' | 'uploaded';
 }
 
+/**
+ * AI 人声增强选项。
+ * label 仅作为状态键（与 enhancements state 对应），
+ * nameKey / descKey 显式指向词条表 —— 不从展示文案反推词条键，
+ * 否则大小写与符号归一化差异会导致 [i18n:missing]。
+ */
 const ENHANCEMENTS = [
-  { label: 'Noise Reduction', descKey: 'voice.noiseReductionDesc' },
-  { label: 'Voice Clarity', descKey: 'voice.voiceClarityDesc' },
-  { label: 'Pitch Correction', descKey: 'voice.pitchCorrectionDesc' },
-  { label: 'Voice Cloning', descKey: 'voice.voiceCloningDesc' },
+  { label: 'Noise Reduction', nameKey: 'voice.noiseReduction', descKey: 'voice.noiseReductionDesc' },
+  { label: 'Voice Clarity', nameKey: 'voice.voiceClarity', descKey: 'voice.voiceClarityDesc' },
+  { label: 'Pitch Correction', nameKey: 'voice.pitchCorrection', descKey: 'voice.pitchCorrectionDesc' },
+  { label: 'Voice Cloning', nameKey: 'voice.voiceCloning', descKey: 'voice.voiceCloningDesc' },
 ] as const;
 
 export default function VoiceStudio() {
@@ -77,6 +83,12 @@ export default function VoiceStudio() {
   const animFrameRef = useRef<number>(0);
   /** 录音时长的最新值，供 onstop 回调读取，避免闭包捕获过期值 */
   const recordingTimeRef = useRef(0);
+  /** 录音序号自增计数器 */
+  const recordingIndexRef = useRef(1);
+  /** 已创建的对象 URL 集合，卸载时统一回收 */
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+  /** 卸载标志：阻止卸载后的异步回调继续创建资源或更新状态 */
+  const isUnmountedRef = useRef(false);
   const navigate = useNavigate();
 
   const clearTimer = () => {
@@ -94,9 +106,12 @@ export default function VoiceStudio() {
     }, 1000);
   };
 
-  // 卸载时释放麦克风、音频与定时器
+  // 卸载时释放麦克风、音频、对象 URL 与定时器
   useEffect(() => {
     return () => {
+      // 先置卸载标志，阻止 stop() 触发的 onstop 继续创建资源
+      isUnmountedRef.current = true;
+
       clearTimer();
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -109,10 +124,9 @@ export default function VoiceStudio() {
         audioRef.current.src = '';
         audioRef.current = null;
       }
-      setRecordings(prev => {
-        prev.forEach(rec => URL.revokeObjectURL(rec.url));
-        return [];
-      });
+      // 直接回收已登记的对象 URL，不依赖 state updater 在卸载后仍被调用
+      objectUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
+      objectUrlsRef.current.clear();
     };
   }, []);
 
@@ -182,11 +196,20 @@ export default function VoiceStudio() {
       };
 
       mr.onstop = () => {
+        // 组件已卸载时不再创建对象 URL 与更新状态（否则会泄漏无法回收的 Blob URL）
+        if (isUnmountedRef.current) {
+          chunksRef.current = [];
+          return;
+        }
+
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        chunksRef.current = [];
         const url = URL.createObjectURL(blob);
+        objectUrlsRef.current.add(url);
+
         const rec: Recording = {
           id: `rec-${crypto.randomUUID()}`,
-          name: `${t('voice.recordings')} ${recordings.length + 1}`,
+          name: t('voice.recordingName', { index: recordingIndexRef.current++ }),
           // 读取 ref 中的最新时长，避免闭包捕获旧值
           duration: recordingTimeRef.current,
           blob,
@@ -213,10 +236,11 @@ export default function VoiceStudio() {
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
+      // 先停止计时，避免 onstop 读取时长时又走了一拍
+      clearTimer();
       mediaRecorderRef.current.stop();
       setIsRecording(false);
       setIsPaused(false);
-      clearTimer();
     }
   };
 
@@ -237,19 +261,45 @@ export default function VoiceStudio() {
     if (!files) return;
     Array.from(files).forEach(file => {
       if (!file.type.startsWith('audio/')) return;
+
       const url = URL.createObjectURL(file);
+      objectUrlsRef.current.add(url);
+
       const audio = new Audio(url);
+
+      // 元数据加载失败时同样需要回收对象 URL，否则会泄漏
+      const cleanupAudio = () => {
+        audio.onloadedmetadata = null;
+        audio.onerror = null;
+        audio.removeAttribute('src');
+        audio.load();
+      };
+
       audio.onloadedmetadata = () => {
-        const rec: Recording = {
-          id: `up-${crypto.randomUUID()}`,
-          name: file.name.replace(/\.[^.]+$/, ''),
-          duration: Math.floor(audio.duration),
-          url,
-          createdAt: new Date().toISOString(),
-          type: 'uploaded',
-        };
-        setRecordings(prev => [rec, ...prev]);
-        audio.src = '';
+        const duration = Number.isFinite(audio.duration)
+          ? Math.floor(audio.duration)
+          : 0;
+
+        if (!isUnmountedRef.current) {
+          const rec: Recording = {
+            id: `up-${crypto.randomUUID()}`,
+            name: file.name.replace(/\.[^.]+$/, ''),
+            duration,
+            url,
+            createdAt: new Date().toISOString(),
+            type: 'uploaded',
+          };
+          setRecordings(prev => [rec, ...prev]);
+        }
+
+        cleanupAudio();
+      };
+
+      audio.onerror = () => {
+        // 无法解码的文件：回收对象 URL，不加入列表
+        URL.revokeObjectURL(url);
+        objectUrlsRef.current.delete(url);
+        cleanupAudio();
       };
     });
   };
@@ -283,7 +333,10 @@ export default function VoiceStudio() {
     }
     setRecordings(prev => {
       const target = prev.find(r => r.id === id);
-      if (target) URL.revokeObjectURL(target.url);
+      if (target) {
+        URL.revokeObjectURL(target.url);
+        objectUrlsRef.current.delete(target.url);
+      }
       return prev.filter(r => r.id !== id);
     });
     if (selectedId === id) setSelectedId(null);
@@ -514,19 +567,19 @@ export default function VoiceStudio() {
           >
             <h3 className="text-sm text-gray-400 mb-3">{t('voice.enhancements')}</h3>
             <div className="space-y-2">
-              {ENHANCEMENTS.map(({ label, descKey }) => {
+              {ENHANCEMENTS.map(({ label, nameKey, descKey }) => {
                 const on = enhancements[label];
                 return (
                   <div key={label} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors">
                     <div>
-                      <p className="text-xs text-gray-300">{t(`voice.${label.replace(/[^a-zA-Z]/g, '')}`)}</p>
+                      <p className="text-xs text-gray-300">{t(nameKey)}</p>
                       <p className="text-[10px] text-gray-600">{t(descKey)}</p>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={on}
-                      aria-label={t(`voice.${label.replace(/[^a-zA-Z]/g, '')}`)}
+                      aria-label={t(nameKey)}
                       onClick={() => setEnhancements(prev => ({ ...prev, [label]: !prev[label] }))}
                       className={`w-8 h-4 rounded-full transition-colors relative flex-shrink-0 ${on ? 'bg-violet-600' : 'bg-white/10'}`}
                     >

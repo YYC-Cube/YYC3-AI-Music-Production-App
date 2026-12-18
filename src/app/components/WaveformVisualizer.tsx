@@ -24,6 +24,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { useI18n } from '../context/I18nContext';
 
 interface WaveformVisualizerProps {
   isPlaying: boolean;
@@ -45,6 +46,7 @@ export function WaveformVisualizer({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
   const timeRef = useRef(0);
+  const { t } = useI18n();
   /** 进度通过 ref 传递，避免每秒重建 Canvas 与动画循环 */
   const progressRef = useRef(progress);
 
@@ -151,7 +153,7 @@ export function WaveformVisualizer({
       style={{ width: '100%', height: `${height}px` }}
       className="cursor-pointer"
       role="img"
-      aria-label="Audio waveform"
+      aria-label={t('player.waveform')}
     />
   );
 }

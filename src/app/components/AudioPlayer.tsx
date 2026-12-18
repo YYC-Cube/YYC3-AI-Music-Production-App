@@ -26,7 +26,7 @@
 import { useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Volume2, VolumeX,
-  Shuffle, Repeat, Heart, ListMusic, Maximize2,
+  Shuffle, Repeat, Heart, Maximize2,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { usePlayer } from '../context/PlayerContext';
@@ -39,11 +39,10 @@ export function AudioPlayer() {
     currentSong, isPlaying, currentTime, volume,
     setCurrentTime, setVolume, togglePlay, nextSong, prevSong,
     likedSongs, toggleLike,
+    isShuffle, repeatMode, toggleShuffle, cycleRepeatMode,
   } = usePlayer();
   const { t } = useI18n();
 
-  const [isShuffle, setIsShuffle] = useState(false);
-  const [isRepeat, setIsRepeat] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -114,7 +113,7 @@ export function AudioPlayer() {
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setIsShuffle(!isShuffle)}
+              onClick={toggleShuffle}
               aria-label={t('player.shuffle')}
               aria-pressed={isShuffle}
               className={`transition-colors ${isShuffle ? 'text-violet-400' : 'text-gray-600 hover:text-gray-300'}`}
@@ -153,10 +152,10 @@ export function AudioPlayer() {
             </button>
             <button
               type="button"
-              onClick={() => setIsRepeat(!isRepeat)}
-              aria-label={t('player.repeat')}
-              aria-pressed={isRepeat}
-              className={`transition-colors ${isRepeat ? 'text-violet-400' : 'text-gray-600 hover:text-gray-300'}`}
+              onClick={cycleRepeatMode}
+              aria-label={t(`player.repeat.${repeatMode}`)}
+              aria-pressed={repeatMode !== 'off'}
+              className={`transition-colors ${repeatMode !== 'off' ? 'text-violet-400' : 'text-gray-600 hover:text-gray-300'}`}
             >
               <Repeat className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -186,13 +185,6 @@ export function AudioPlayer() {
 
         {/* Right controls */}
         <div className="flex items-center gap-3 w-52 justify-end flex-shrink-0">
-          <button
-            type="button"
-            aria-label={t('player.playlist')}
-            className="text-gray-600 hover:text-gray-300 transition-colors"
-          >
-            <ListMusic className="w-4 h-4" aria-hidden="true" />
-          </button>
           <button
             type="button"
             onClick={() => setIsMuted(!isMuted)}

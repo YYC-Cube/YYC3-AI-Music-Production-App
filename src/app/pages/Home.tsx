@@ -29,6 +29,7 @@ import { motion } from 'motion/react';
 import { usePlayer, INITIAL_SONGS } from '../context/PlayerContext';
 import { useI18n } from '../context/I18nContext';
 import { SongCard } from '../components/SongCard';
+import { genreLabelKey, moodLabelKey } from '../utils/genres';
 import { useNavigate } from 'react-router';
 
 /** 曲风筛选项：value 为数据值，labelKey 指向 i18n 词条 */
@@ -80,10 +81,10 @@ export default function Home() {
             </h1>
             <div className="flex items-center gap-3 mb-6">
               <span className="text-sm text-violet-400 px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-500/30">
-                {t('genres.' + FEATURED.genre.replace(/[^a-zA-Z]/g, '') || 'common.all')}
+                {t(genreLabelKey(FEATURED.genre) ?? 'common.all')}
               </span>
               <span className="text-sm text-gray-500">
-                {FEATURED.mood ? t(`moods.${FEATURED.mood.replace(/[^a-zA-Z]/g, '')}`) : ''}
+                {FEATURED.mood ? t(moodLabelKey(FEATURED.mood) ?? 'common.all') : ''}
               </span>
               <span className="text-sm text-gray-600" aria-hidden="true">•</span>
               <span className="text-sm text-gray-500">

@@ -76,7 +76,7 @@ YYC³ AI Music Production App is a browser-based AI music production workstation
 
 ### 技术特性 / Technical Highlights
 
-- **双语全局覆盖**：基于自研 `@yyc3/i18n-core` 的国际化基础设施，默认简体中文，可在侧边栏即时切换英文，259 组词条键中英严格对齐并由 CI 强制校验
+- **双语全局覆盖**：基于自研 `@yyc3/i18n-core` 的国际化基础设施，默认简体中文，可在侧边栏即时切换英文，269 组词条键中英严格对齐并由 CI 强制校验
 - **无障碍优先**：所有纯图标控件具备 ARIA 语义，进度与音量采用原生 `input[type=range]` 支持键盘操作
 - **资源安全**：MediaRecorder、ObjectURL、Audio 实例与全部定时器在组件卸载时释放，避免麦克风常亮与内存泄漏
 - **确定性渲染**：波形与频谱可视化使用确定性公式，杜绝渲染期随机抖动

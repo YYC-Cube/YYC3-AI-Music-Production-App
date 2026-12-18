@@ -50,6 +50,15 @@ export interface Song {
   isAIGenerated?: boolean;
 }
 
+/** 循环模式：off 不循环 / all 列表循环 / one 单曲循环 */
+export type RepeatMode = 'off' | 'all' | 'one';
+
+const REPEAT_CYCLE: Record<RepeatMode, RepeatMode> = {
+  off: 'all',
+  all: 'one',
+  one: 'off',
+};
+
 interface PlayerContextType {
   currentSong: Song | null;
   isPlaying: boolean;
@@ -69,6 +78,12 @@ interface PlayerContextType {
   toggleLike: (id: string) => void;
   mySongs: Song[];
   addToLibrary: (song: Song) => void;
+  /** 随机播放模式 */
+  isShuffle: boolean;
+  /** 循环模式：off / all / one */
+  repeatMode: RepeatMode;
+  toggleShuffle: () => void;
+  cycleRepeatMode: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | null>(null);
@@ -200,15 +215,31 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<Song[]>(INITIAL_SONGS);
   const [likedSongs, setLikedSongs] = useState<string[]>([]);
   const [mySongs, setMySongs] = useState<Song[]>([INITIAL_SONGS[7]]);
+  const [isShuffle, setIsShuffle] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('off');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const playTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 供定时器回调读取最新曲目，避免闭包捕获过期值 */
   const currentSongRef = useRef<Song | null>(currentSong);
+  /** 供定时器回调读取与写入最新进度，避免在 state updater 内执行副作用 */
+  const currentTimeRef = useRef(currentTime);
+  /** tick 函数的 ref，便于在循环模式中重启定时器 */
+  const tickRef = useRef<(() => void) | null>(null);
+  /** 下一首操作的 ref，供播放结束时的自动续播调用 */
+  const nextSongRef = useRef<(() => void) | null>(null);
+  /** 播放模式状态 ref，供 tick 读取最新值 */
+  const isShuffleRef = useRef(isShuffle);
+  const repeatModeRef = useRef<RepeatMode>(repeatMode);
 
   useEffect(() => {
     currentSongRef.current = currentSong;
   }, [currentSong]);
+
+  // 外部直接设置进度时同步 ref，保证定时器读到最新值
+  useEffect(() => {
+    currentTimeRef.current = currentTime;
+  }, [currentTime]);
 
   /** 清理所有计时器 */
   const clearTimers = useCallback(() => {
@@ -224,17 +255,59 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // 组件卸载时清理定时器，避免内存泄漏与 setState 警告
   useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-      if (playTimeoutRef.current) {
-        clearTimeout(playTimeoutRef.current);
-        playTimeoutRef.current = null;
-      }
-    };
+    return clearTimers;
+  }, [clearTimers]);
+
+  /** 播放进度推进的单次 tick —— 独立函数便于循环模式重启定时器 */
+  const tick = useCallback(() => {
+    // 从 ref 读取最新进度，避免在 state updater 内执行副作用
+    const next = currentTimeRef.current + 1;
+    const song = currentSongRef.current;
+
+    if (!song) {
+      currentTimeRef.current = next;
+      setCurrentTime(next);
+      return;
+    }
+
+    if (next < song.duration) {
+      currentTimeRef.current = next;
+      setCurrentTime(next);
+      return;
+    }
+
+    // 播放结束：显式清理计时器并复位状态
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    currentTimeRef.current = 0;
+    setCurrentTime(0);
+    setIsPlayingState(false);
+
+    // 按循环模式决定后续行为
+    if (repeatModeRef.current === 'one') {
+      // 单曲循环：重播当前曲目
+      setIsPlayingState(true);
+      timerRef.current = setInterval(tickRef.current!, 1000);
+    } else if (repeatModeRef.current === 'all' || isShuffleRef.current) {
+      // 列表循环 / 随机播放：自动进入下一首
+      nextSongRef.current?.();
+    }
   }, []);
+
+  // 通过 ref 暴露 tick 与队列操作，供定时器回调与循环模式使用
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
+
+  useEffect(() => {
+    isShuffleRef.current = isShuffle;
+  }, [isShuffle]);
+
+  useEffect(() => {
+    repeatModeRef.current = repeatMode;
+  }, [repeatMode]);
 
   const setIsPlaying = useCallback(
     (playing: boolean) => {
@@ -247,20 +320,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           timerRef.current = null;
         }
 
-        timerRef.current = setInterval(() => {
-          setCurrentTime(prev => {
-            const song = currentSongRef.current;
-            if (song && prev >= song.duration) {
-              if (timerRef.current) {
-                clearInterval(timerRef.current);
-                timerRef.current = null;
-              }
-              setIsPlayingState(false);
-              return 0;
-            }
-            return prev + 1;
-          });
-        }, 1000);
+        timerRef.current = setInterval(tickRef.current!, 1000);
       } else {
         if (timerRef.current) {
           clearInterval(timerRef.current);
@@ -277,6 +337,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       timerRef.current = null;
     }
     currentSongRef.current = song;
+    currentTimeRef.current = 0;
     setCurrentSongState(song);
     setCurrentTime(0);
   }, []);
@@ -304,17 +365,47 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const nextSong = useCallback(() => {
     if (queue.length === 0) return;
     const idx = queue.findIndex(s => s.id === currentSong?.id);
+
+    // 随机播放：从队列中随机取一首（避免与当前曲目相同）
+    if (isShuffle && queue.length > 1) {
+      const candidates = queue.filter(s => s.id !== currentSong?.id);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      if (picked) playSong(picked);
+      return;
+    }
+
     // 当前曲目不在队列中时，从队首开始
     const next = idx === -1 ? queue[0] : queue[(idx + 1) % queue.length];
     if (next) playSong(next);
-  }, [queue, currentSong, playSong]);
+  }, [queue, currentSong, isShuffle, playSong]);
 
   const prevSong = useCallback(() => {
     if (queue.length === 0) return;
     const idx = queue.findIndex(s => s.id === currentSong?.id);
+
+    if (isShuffle && queue.length > 1) {
+      const candidates = queue.filter(s => s.id !== currentSong?.id);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      if (picked) playSong(picked);
+      return;
+    }
+
     const prev = idx === -1 ? queue[0] : queue[(idx - 1 + queue.length) % queue.length];
     if (prev) playSong(prev);
-  }, [queue, currentSong, playSong]);
+  }, [queue, currentSong, isShuffle, playSong]);
+
+  const toggleShuffle = useCallback(() => {
+    setIsShuffle(prev => !prev);
+  }, []);
+
+  const cycleRepeatMode = useCallback(() => {
+    setRepeatMode(prev => REPEAT_CYCLE[prev]);
+  }, []);
+
+  // 供播放结束的自动续播调用
+  useEffect(() => {
+    nextSongRef.current = nextSong;
+  }, [nextSong]);
 
   const addToQueue = useCallback((songs: Song[]) => {
     setQueue(prev => {
@@ -360,11 +451,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       toggleLike,
       mySongs,
       addToLibrary,
+      isShuffle,
+      repeatMode,
+      toggleShuffle,
+      cycleRepeatMode,
     }),
     [
       currentSong, isPlaying, currentTime, volume, queue,
       setCurrentSong, setIsPlaying, togglePlay, playSong, nextSong, prevSong,
       addToQueue, likedSongs, toggleLike, mySongs, addToLibrary,
+      isShuffle, repeatMode, toggleShuffle, cycleRepeatMode,
     ],
   );
 

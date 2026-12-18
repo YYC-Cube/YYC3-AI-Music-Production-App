@@ -28,6 +28,9 @@
  * @returns 格式化后的时长字符串
  */
 export function formatDuration(seconds: number): string {
+  // 防御非法数值：元数据加载失败时 audio.duration 可能为 NaN
+  if (!Number.isFinite(seconds)) return '0:00';
+
   const total = Math.max(0, Math.floor(seconds));
 
   if (total >= 3600) {

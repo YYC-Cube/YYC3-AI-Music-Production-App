@@ -24,9 +24,11 @@
 
 import { Link, useLocation } from 'react-router';
 import { Home, Music4 } from 'lucide-react';
+import { useI18n } from '../context/I18nContext';
 
 export default function NotFound() {
   const location = useLocation();
+  const { t } = useI18n();
 
   return (
     <div className="min-h-full flex flex-col items-center justify-center px-8 text-center">
@@ -37,10 +39,10 @@ export default function NotFound() {
       />
       <p className="text-7xl font-bold text-violet-500/30 leading-none mb-4">404</p>
       <h1 className="text-2xl text-white mb-3" style={{ fontWeight: 700 }}>
-        页面不存在
+        {t('notFound.title')}
       </h1>
       <p className="text-gray-500 text-sm mb-8 max-w-md">
-        未找到路径 <code className="text-violet-400">{location.pathname}</code> 对应的页面。
+        {t('notFound.description', { path: location.pathname })}
       </p>
       <div className="flex items-center gap-3">
         <Link
@@ -48,14 +50,14 @@ export default function NotFound() {
           className="flex items-center gap-2 px-6 py-3 rounded-full bg-violet-600 hover:bg-violet-500 text-white transition-colors"
         >
           <Home className="w-4 h-4" aria-hidden="true" />
-          返回首页
+          {t('notFound.backHome')}
         </Link>
         <Link
           to="/trending"
           className="flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 text-white transition-colors border border-white/10"
         >
           <Music4 className="w-4 h-4" aria-hidden="true" />
-          去发现音乐
+          {t('notFound.exploreMusic')}
         </Link>
       </div>
     </div>

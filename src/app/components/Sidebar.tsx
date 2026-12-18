@@ -131,7 +131,7 @@ export function Sidebar() {
         <div
           className="flex items-center gap-2 p-2 rounded-xl hover:bg-white/5 group"
           role="group"
-          aria-label="Language / 语言"
+          aria-label={t('common.language')}
         >
           <div className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center flex-shrink-0">
             <Languages className="w-3.5 h-3.5 text-white" aria-hidden="true" />

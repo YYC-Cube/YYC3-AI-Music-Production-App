@@ -34,8 +34,35 @@ import { usePlayer, type Song } from '../context/PlayerContext';
 import { useI18n } from '../context/I18nContext';
 import { SongCard } from '../components/SongCard';
 
-const GENRES = ['Electronic', 'Hip Hop', 'Pop', 'Rock', 'Jazz', 'R&B', 'Synthwave', 'Lo-fi', 'Classical', 'Ambient', 'Folk', 'Metal'];
-const MOODS = ['Energetic', 'Chill', 'Dark', 'Happy', 'Melancholic', 'Romantic', 'Epic', 'Mysterious', 'Nostalgic', 'Uplifting'];
+/** 曲风选项：value 为业务数据值，labelKey 显式指向词条（不从 value 反推，避免 'R&B' 等符号归一化失配） */
+const GENRE_ITEMS = [
+  { value: 'Electronic', labelKey: 'genres.Electronic' },
+  { value: 'Hip Hop', labelKey: 'genres.HipHop' },
+  { value: 'Pop', labelKey: 'genres.Pop' },
+  { value: 'Rock', labelKey: 'genres.Rock' },
+  { value: 'Jazz', labelKey: 'genres.Jazz' },
+  { value: 'R&B', labelKey: 'genres.RnB' },
+  { value: 'Synthwave', labelKey: 'genres.Synthwave' },
+  { value: 'Lo-fi', labelKey: 'genres.Lofi' },
+  { value: 'Classical', labelKey: 'genres.Classical' },
+  { value: 'Ambient', labelKey: 'genres.Ambient' },
+  { value: 'Folk', labelKey: 'genres.Folk' },
+  { value: 'Metal', labelKey: 'genres.Metal' },
+] as const;
+
+/** 情绪选项：value 为业务数据值，labelKey 显式指向词条 */
+const MOOD_ITEMS = [
+  { value: 'Energetic', labelKey: 'moods.Energetic' },
+  { value: 'Chill', labelKey: 'moods.Chill' },
+  { value: 'Dark', labelKey: 'moods.Dark' },
+  { value: 'Happy', labelKey: 'moods.Happy' },
+  { value: 'Melancholic', labelKey: 'moods.Melancholic' },
+  { value: 'Romantic', labelKey: 'moods.Romantic' },
+  { value: 'Epic', labelKey: 'moods.Epic' },
+  { value: 'Mysterious', labelKey: 'moods.Mysterious' },
+  { value: 'Nostalgic', labelKey: 'moods.Nostalgic' },
+  { value: 'Uplifting', labelKey: 'moods.Uplifting' },
+] as const;
 const TEMPOS = ['Very Slow (40-60)', 'Slow (60-80)', 'Medium (80-110)', 'Fast (110-140)', 'Very Fast (140+)'];
 const KEYS = ['C Major', 'G Major', 'D Major', 'A Minor', 'E Minor', 'F Major', 'Bb Major', 'C Minor'];
 const DURATIONS = ['30s', '1 min', '2 min', '3 min', '4 min', 'Full (unlimited)'];
@@ -291,15 +318,15 @@ export default function Create() {
               <div>
                 <p className="text-sm text-gray-400 mb-3">{t('create.configGenre')}</p>
                 <div className="flex flex-wrap gap-2">
-                  {GENRES.map(g => (
+                  {GENRE_ITEMS.map(g => (
                     <button
-                      key={g}
+                      key={g.value}
                       type="button"
-                      aria-pressed={selectedGenre === g}
-                      onClick={() => setSelectedGenre(g)}
-                      className={`px-3 py-1.5 rounded-lg text-xs transition-all ${selectedGenre === g ? 'bg-violet-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/5'}`}
+                      aria-pressed={selectedGenre === g.value}
+                      onClick={() => setSelectedGenre(g.value)}
+                      className={`px-3 py-1.5 rounded-lg text-xs transition-all ${selectedGenre === g.value ? 'bg-violet-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/5'}`}
                     >
-                      {t(`genres.${g.replace(/[^a-zA-Z]/g, '')}`)}
+                      {t(g.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -307,15 +334,15 @@ export default function Create() {
               <div>
                 <p className="text-sm text-gray-400 mb-3">{t('create.configMood')}</p>
                 <div className="flex flex-wrap gap-2">
-                  {MOODS.map(m => (
+                  {MOOD_ITEMS.map(m => (
                     <button
-                      key={m}
+                      key={m.value}
                       type="button"
-                      aria-pressed={selectedMood === m}
-                      onClick={() => setSelectedMood(m)}
-                      className={`px-3 py-1.5 rounded-lg text-xs transition-all ${selectedMood === m ? 'bg-pink-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/5'}`}
+                      aria-pressed={selectedMood === m.value}
+                      onClick={() => setSelectedMood(m.value)}
+                      className={`px-3 py-1.5 rounded-lg text-xs transition-all ${selectedMood === m.value ? 'bg-pink-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/5'}`}
                     >
-                      {t(`moods.${m}`)}
+                      {t(m.labelKey)}
                     </button>
                   ))}
                 </div>
