@@ -7,8 +7,8 @@ version: v1.0.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, deployment, operations, release, rollback]
-category: acceptance
+tags: [acceptance, deployment, operations]
+category: guide
 language: zh-CN
 audience: developers,devops,qa-engineers,managers
 complexity: advanced

@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 数据调取, API设计, 缓存策略, 性能优化, 扩展性]
-category: acceptance
+tags: [acceptance, 数据调取, API设计]
+category: guide
 language: zh-CN
 audience: developers,backend-engineers,frontend-engineers,architects
 complexity: advanced

@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 代码语法, 质量检测, TypeScript, ESLint, 闭环]
-category: acceptance
+tags: [acceptance, 代码语法, 质量检测]
+category: technical
 language: zh-CN
 audience: developers,qa-engineers,devops
 complexity: intermediate

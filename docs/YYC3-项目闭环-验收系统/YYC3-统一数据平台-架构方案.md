@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: draft
-tags: [数据平台, 架构设计, 数据联动, 可观测性]
-category: architecture
+tags: [数据平台, 架构设计, 数据联动]
+category: technical
 language: zh-CN
 audience: architects,data-engineers,devops,platform-engineers
 complexity: advanced

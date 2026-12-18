@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 功能逻辑, 业务逻辑, 完整性检测, 性能优化, 闭环]
-category: acceptance
+tags: [acceptance, 功能逻辑, 业务逻辑]
+category: technical
 language: zh-CN
 audience: developers,qa-engineers,product-managers
 complexity: advanced

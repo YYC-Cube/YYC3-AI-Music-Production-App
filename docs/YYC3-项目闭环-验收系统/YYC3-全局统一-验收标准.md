@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 全局标准, 统一规范, 质量体系, 五高架构, 五标体系]
-category: acceptance
+tags: [acceptance, 全局标准, 统一规范]
+category: technical
 language: zh-CN
 audience: developers,qa-engineers,project-managers,devops,architects,stakeholders
 complexity: advanced

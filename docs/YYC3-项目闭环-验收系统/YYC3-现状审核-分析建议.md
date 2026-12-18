@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 现状审核, 分析建议, 闭环优化]
-category: acceptance
+tags: [acceptance, 现状审核, 分析建议]
+category: general
 language: zh-CN
 audience: developers,qa,managers,stakeholders
 complexity: advanced

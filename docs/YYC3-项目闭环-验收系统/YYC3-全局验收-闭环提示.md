@@ -7,8 +7,8 @@ version: v1.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, prompt, workflow, closure]
-category: acceptance
+tags: [acceptance, prompt, workflow]
+category: guide
 language: zh-CN
 audience: developers,qa-engineers,ai-tutors
 complexity: basic

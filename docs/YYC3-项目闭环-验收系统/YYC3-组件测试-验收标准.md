@@ -7,8 +7,8 @@ version: v2.1.0
 created: 2026-11-01
 updated: 2026-11-01
 status: stable
-tags: [acceptance, 组件测试, React, RTL, 交互测试, 无障碍, 闭环]
-category: acceptance
+tags: [acceptance, 组件测试, React]
+category: technical
 language: zh-CN
 audience: developers,frontend-engineers,qa-engineers
 complexity: advanced
