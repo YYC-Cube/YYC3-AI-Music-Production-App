@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   verify:
-    name: 安装 · 类型检查 · 构建
+    name: 安装 · 校验 · 测试 · 构建
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -43,6 +43,12 @@ jobs:
 
       - name: TypeScript 类型检查
         run: pnpm run typecheck
+
+      - name: ESLint 代码规范检查
+        run: pnpm run lint
+
+      - name: 单元测试
+        run: pnpm run test
 
       - name: 构建
         run: pnpm run build

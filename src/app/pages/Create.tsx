@@ -32,7 +32,6 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { usePlayer, type Song } from '../context/PlayerContext';
 import { useI18n } from '../context/I18nContext';
-import { SongCard } from '../components/SongCard';
 
 /** 曲风选项：value 为业务数据值，labelKey 显式指向词条（不从 value 反推，避免 'R&B' 等符号归一化失配） */
 const GENRE_ITEMS = [

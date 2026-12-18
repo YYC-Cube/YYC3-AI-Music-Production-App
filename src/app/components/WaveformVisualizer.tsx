@@ -94,7 +94,6 @@ export function WaveformVisualizer({
         const y = (h - bh) / 2;
 
         const isPast = x < progressX;
-        const alpha = isPast ? 1 : 0.35;
 
         if (style === 'bars') {
           ctx.fillStyle = isPast ? color : `${color}59`;

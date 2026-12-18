@@ -1,35 +1,107 @@
 # YYC³ 文档模版配置
 # Document Template Configuration for YYC³ Project
-# @version v3.1.0
-# @updated 2026-05-02
+# @version v3.2.0
+# @updated 2026-12-18
+#
+# 说明：本文件为团队级文档模版配置基线，遵循《YYC³ 团队通用-标头标尾》与
+# 《YYC³ 团队通用-开发标准》。修正记录见文末「变更历史」。
 
-version: "3.1.0"
+version: "3.2.0"
 created: "2026-03-27"
-updated: "2026-05-02"
+updated: "2026-12-18"
 description: "YYC³可复用文档模版配置体系"
 
 global_variables:
-  brand_name: "YanYuCloudCube"
+  brand_name: "YYC³"
+  brand_name_ascii: "YYC3"
+  brand_full_name: "YanYuCloudCube™"
   brand_slogan_cn: "言启象限 | 语枢未来"
   brand_slogan_en: "Words Initiate Quadrants, Language Serves as Core for Future"
   brand_vision_cn: "万象归元于云枢 | 深栈智启新纪元"
   brand_vision_en: "All things converge in cloud pivot; Deep stacks ignite a new era of intelligence"
   contact_email: "admin@0379.email"
-  default_author: "YanYuCloudCube Team"
-  default_version: "v3.1.0"
+  default_author: "YYC³ Team <admin@0379.email>"
+  default_version: "v1.0.0"
+  copyright_holder: "YanYuCloudCube™（YYC³）"
+  copyright_year: "2026"
+
+# 标头标尾五行的固定文本（顺序不可调换）
+brand_header_lines:
+  - "> **_YYC³_**（YanYuCloudCube™ · 注册商标）"
+  - "> _言启象限 | 语枢未来_"
+  - "> **_Words Initiate Quadrants, Language Serves as Core for Future_**"
+  - "> _万象归元于云枢 | 深栈智启新纪元_"
+  - "> **_All things converge in cloud pivot; Deep stacks ignite a new era of intelligence_**"
+
+# 标尾页脚（HTML 居中块，替换 <div align="center"> 写法）
+brand_footer: |
+  <p align="center">
+    <b>YYC³</b>（YanYuCloudCube™ · 注册商标）<br>
+    言启象限 | 语枢未来<br>
+    <i>Words Initiate Quadrants, Language Serves as Core for Future</i><br>
+    万象归元于云枢 | 深栈智启新纪元<br>
+    <i>All things converge in cloud pivot; Deep stacks ignite a new era of intelligence</i><br>
+    <sub>© 2026 YanYuCloudCube™（YYC³）· <a href="mailto:admin@0379.email">admin@0379.email</a></sub>
+  </p>
+
+# 核心理念块（H1 之后、`---` 之后）
+core_philosophy: |
+  **五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能
+  **五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化
+  **五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化
+  **五维评估**：时间维 | 空间维 | 属性维 | 事件维 | 关联维
 
 validation_rules:
   require_brand_header: true
   require_brand_footer: true
   require_metadata: true
   require_core_philosophy: true
+  # frontmatter 必填字段（顺序固定，不得增删）
+  required_frontmatter_fields:
+    - file
+    - title
+    - description
+    - author
+    - version
+    - created
+    - updated
+    - status
+    - tags
+    - category
+    - language
+    - audience
+    - complexity
+  # category 合法枚举（《开发标准》§1.6）
+  allowed_categories:
+    - general
+    - technical
+    - api
+    - project
+    - design
+    - guide
+    - policy
+  # status 合法枚举（《开发标准》§1.5）
+  allowed_status:
+    - draft
+    - dev
+    - active
+    - review
+    - stable
+    - published
+    - deprecated
+    - experimental
+  # 标签数量上下限（《开发标准》§1.7）
+  min_tags: 2
+  max_tags: 4
+  # description 长度上限
+  max_description_length: 50
   min_length: 500
   max_length: 100000
 
 templates:
   main_document:
     name: "主文档模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "main"
     variables:
       doc_title: ""
@@ -38,34 +110,30 @@ templates:
       doc_section: ""
     content: |
       ---
-      @file: {{file_name}}
-      @description: {{doc_description}}
-      @author: {{author}}
-      @version: {{version}}
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: {{status}}
-      @tags: {{tags}}
-      @checksum: {{checksum}}
-      @trace_id: {{trace_id}}
+      file: {{file_name}}
+      title: {{doc_title}}
+      description: {{doc_description}}
+      author: YYC³ Team <admin@0379.email>
+      version: {{version}}
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: {{status}}
+      # 说明：以下 tags 行含 {{}} 模板变量，渲染时须替换为具体标签。
+      # 校验器若检测到模板变量，应跳过而非判定为违规。
+      tags: [{{tags}}]
+      category: {{doc_category}}
+      language: zh-CN
+      audience: {{audience}}
+      complexity: {{complexity}}
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
+      {{brand_header}}
 
       ---
 
       # {{doc_title}}
 
-      ## 核心理念
-
-      **五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能
-      **五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化
-      **五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化
-      **五维评估**：时间维 | 空间维 | 属性维 | 事件维 | 关联维
+      {{core_philosophy}}
 
       ---
 
@@ -81,64 +149,47 @@ templates:
 
       ---
 
-      ## 文档追溯信息
+      ## 变更历史
 
-      | 属性 | 值 |
-      |------|-----|
-      | 文档版本 | {{version}} |
-      | 创建日期 | {{created_date}} |
-      | 更新日期 | {{updated_date}} |
-      | 内容校验 | {{checksum}} |
-      | 追溯ID | {{trace_id}} |
-      | 关联文档 | {{related_docs}} |
+      | 版本 | 日期 | 变更内容 | 作者 |
+      | ---- | ---- | -------- | ---- |
+      | {{version}} | {{updated_date}} | {{change_summary}} | YYC³ Team |
 
       ---
 
-      <div align="center">
-
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
-
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      {{brand_footer}}
 
   readme_document:
     name: "README索引模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "readme"
     variables:
       dir_name: ""
       dir_description: ""
     content: |
       ---
-      @file: README.md
-      @description: {{dir_name}} 目录文档索引
-      @author: YanYuCloudCube Team
-      @version: v3.1.0
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: published
-      @tags: [文档索引],[README]
+      file: README.md
+      title: {{dir_name}}
+      description: {{dir_name}} 目录文档索引
+      author: YYC³ Team <admin@0379.email>
+      version: v1.0.0
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: active
+      tags: [general, guide, index]
+      category: general
+      language: zh-CN
+      audience: developers,managers
+      complexity: basic
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
+      {{brand_header}}
 
       ---
 
       # {{dir_name}}
 
-      ## 核心理念
-
-      **五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能
-      **五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化
-      **五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化
-      **五维评估**：时间维 | 空间维 | 属性维 | 事件维 | 关联维
+      {{core_philosophy}}
 
       ---
 
@@ -150,57 +201,55 @@ templates:
 
       ## 文档索引
 
-      | 序号 | 文档名称 | 描述 | 标签 |
-      |------|----------|------|------|
+      | 序号 | 文档名称 | 描述 | 版本 | 状态 |
+      |------|----------|------|------|------|
       {{doc_table}}
 
       ---
 
       ## 文档规范
 
-      - **命名规范**：`{编号}-{阶段}-{模块}-{文档名称}.md`
-      - **版本规范**：主版本.次版本.修订版本 (如 v3.1.0)
-      - **标签规范**：使用方括号包裹，如 `[标签1],[标签2]`
+      - **命名规范**：`{序号}-{阶段}-{功能}-{子功能}`
+      - **文件命名**：`{序号}-{项目}-{功能}-{描述}.md`
+      - **版本规范**：主版本.次版本.修订版本（如 v1.0.0）
+      - **标签规范**：YAML 流式序列，2–4 个，如 `[guide, onboarding, develop]`
 
       ---
 
-      <div align="center">
-
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
-
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      {{brand_footer}}
 
   reserved_document:
     name: "预留文档模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "reserved"
     variables:
       category: ""
     content: |
       ---
-      @file: RES-DOC-001.md
-      @description: 预留文档，用于记录未来可能添加的内容
-      @author: YanYuCloudCube Team
-      @version: v3.1.0
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: reserved
-      @tags: [{{category}}],[预留文档]
+      file: RES-DOC-001.md
+      title: 预留文档
+      description: 预留文档，用于记录未来可能添加的内容
+      author: YYC³ Team <admin@0379.email>
+      version: v1.0.0
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: draft
+      tags: [general, template, reserved]
+      category: general
+      language: zh-CN
+      audience: developers
+      complexity: basic
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
+      {{brand_header}}
 
       ---
 
       # 预留文档
+
+      {{core_philosophy}}
+
+      ---
 
       ## 说明
 
@@ -210,55 +259,43 @@ templates:
 
       ---
 
-      <div align="center">
-
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
-
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      {{brand_footer}}
 
   architecture_document:
     name: "架构设计文档模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "architecture"
     variables:
       system_name: ""
       architecture_type: ""
     content: |
       ---
-      @file: {{file_name}}
-      @description: {{system_name}} {{architecture_type}} 架构设计文档
-      @author: YanYuCloudCube Team
-      @version: v3.1.0
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: published
-      @tags: [架构设计],[{{architecture_type}}],[{{system_name}}]
+      file: {{file_name}}
+      title: {{system_name}}{{architecture_type}}架构设计文档
+      description: {{system_name}}{{architecture_type}}架构设计说明
+      author: YYC³ Team <admin@0379.email>
+      version: v1.0.0
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: active
+      tags: [technical, architecture, {{system_name}}]
+      category: technical
+      language: zh-CN
+      audience: developers
+      complexity: advanced
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
-
-      ---
-
-      # {{system_name}} {{architecture_type}} 架构设计
-
-      ## 核心理念
-
-      **五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能
-      **五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化
-      **五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化
-      **五维评估**：时间维 | 空间维 | 属性维 | 事件维 | 关联维
+      {{brand_header}}
 
       ---
 
-      ## 1. 架构概述
+      # {{system_name}}{{architecture_type}}架构设计
+
+      {{core_philosophy}}
+
+      ---
+
+      ## 一、架构概述
 
       ### 1.1 设计目标
 
@@ -268,21 +305,9 @@ templates:
 
       ---
 
-      ## 2. 架构设计
+      ## 二、架构设计
 
       ### 2.1 整体架构
-
-      ```
-      ┌─────────────────────────────────────────────────────────────┐
-      │                    系统架构图                                │
-      ├─────────────────────────────────────────────────────────────┤
-      │                                                             │
-      │   ┌─────────┐   ┌─────────┐   ┌─────────┐                 │
-      │   │  表现层  │   │  业务层  │   │  数据层  │                 │
-      │   └─────────┘   └─────────┘   └─────────┘                 │
-      │                                                             │
-      └─────────────────────────────────────────────────────────────┘
-      ```
 
       ### 2.2 模块划分
 
@@ -290,7 +315,7 @@ templates:
 
       ---
 
-      ## 3. 技术实现
+      ## 三、技术实现
 
       ### 3.1 核心组件
 
@@ -300,7 +325,7 @@ templates:
 
       ---
 
-      ## 4. 部署架构
+      ## 四、部署架构
 
       ### 4.1 部署拓扑
 
@@ -308,7 +333,7 @@ templates:
 
       ---
 
-      ## 5. 运维保障
+      ## 五、运维保障
 
       ### 5.1 监控方案
 
@@ -316,44 +341,49 @@ templates:
 
       ---
 
-      <div align="center">
+      ## 变更历史
 
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
+      | 版本 | 日期 | 变更内容 | 作者 |
+      | ---- | ---- | -------- | ---- |
+      | v1.0.0 | {{updated_date}} | 新建架构设计文档 | YYC³ Team |
 
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      ---
+
+      {{brand_footer}}
 
   api_document:
     name: "API接口文档模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "api"
     variables:
       api_name: ""
       api_version: ""
     content: |
       ---
-      @file: {{file_name}}
-      @description: {{api_name}} API接口文档
-      @author: YanYuCloudCube Team
-      @version: {{api_version}}
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: published
-      @tags: [API文档],[{{api_name}}]
+      file: {{file_name}}
+      title: {{api_name}}API接口文档
+      description: {{api_name}}接口清单、参数与响应规范
+      author: YYC³ Team <admin@0379.email>
+      version: v1.0.0
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: active
+      tags: [api, reference, {{api_name}}]
+      category: api
+      language: zh-CN
+      audience: developers
+      complexity: intermediate
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
+      {{brand_header}}
 
       ---
 
       # {{api_name}} API接口文档
+
+      {{core_philosophy}}
+
+      ---
 
       ## 接口概述
 
@@ -363,6 +393,7 @@ templates:
       | 版本 | {{api_version}} |
       | 协议 | RESTful / GraphQL |
       | 认证方式 | Bearer Token |
+      | 基础地址 | {{base_url}} |
 
       ---
 
@@ -370,7 +401,7 @@ templates:
 
       ### 1. 接口名称
 
-      **请求方式**：`POST /api/v1/resource`
+      **请求方式**：`POST {{base_url}}/v1/resource`
 
       **请求参数**：
 
@@ -390,73 +421,70 @@ templates:
 
       ---
 
-      <div align="center">
+      ## 变更历史
 
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
+      | 版本 | 日期 | 变更内容 | 作者 |
+      | ---- | ---- | -------- | ---- |
+      | v1.0.0 | {{updated_date}} | 新建 API 接口文档 | YYC³ Team |
 
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      ---
+
+      {{brand_footer}}
 
   changelog_document:
     name: "变更日志模版"
-    version: "v3.1.0"
+    version: "v3.2.0"
     type: "changelog"
     variables:
       release_version: ""
     content: |
       ---
-      @file: {{file_name}}
-      @description: {{release_version}} 变更日志
-      @author: YanYuCloudCube Team
-      @version: {{release_version}}
-      @created: {{created_date}}
-      @updated: {{updated_date}}
-      @status: published
-      @tags: [变更日志],[{{release_version}}]
+      file: {{file_name}}
+      title: {{release_version}}变更日志
+      description: {{release_version}}版本变更记录
+      author: YYC³ Team <admin@0379.email>
+      version: v1.0.0
+      created: {{created_date}}
+      updated: {{updated_date}}
+      status: active
+      tags: [general, changelog, release]
+      category: general
+      language: zh-CN
+      audience: developers,managers
+      complexity: basic
       ---
 
-      > ***YanYuCloudCube***
-      > *言启象限 | 语枢未来*
-      > ***Words Initiate Quadrants, Language Serves as Core for Future***
-      > *万象归元于云枢 | 深栈智启新纪元*
-      > ***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***
+      {{brand_header}}
 
       ---
 
       # {{release_version}} 变更日志
 
+      {{core_philosophy}}
+
+      ---
+
       ## 概述
 
-      ## 新增 (Added)
+      ## 新增（Added）
 
       -
 
-      ## 变更 (Changed)
+      ## 变更（Changed）
 
       -
 
-      ## 修复 (Fixed)
+      ## 修复（Fixed）
 
       -
 
-      ## 移除 (Removed)
+      ## 移除（Removed）
 
       -
 
       ---
 
-      <div align="center">
-
-      > 「***YanYuCloudCube***」
-      > 「***<admin@0379.email>***」
-      > 「***Words Initiate Quadrants, Language Serves as Core for the Future***」
-      > 「***All things converge in cloud pivot; Deep stacks ignite a new era of intelligence***」
-
-      **© 2025-2026 YYC³ Team. All Rights Reserved.**
-      </div>
+      {{brand_footer}}
 
 traceability:
   enabled: true
@@ -472,3 +500,9 @@ iteration:
   auto_increment_version: true
   preserve_history: true
   max_history_versions: 10
+
+# 变更历史
+# | 版本 | 日期 | 变更内容 | 作者 |
+# | ---- | ---- | -------- | ---- |
+# | v3.2.0 | 2026-12-18 | 对齐《标头标尾》与《开发标准》：frontmatter 键去除非法 `@` 前缀并补全 13 字段；页脚由被禁止的 `<div align="center">` 改为 `<p align="center">`；品牌统一为 YYC³；tags 改为合法 YAML 序列并限定 2–4 个；新增 category / status 枚举与字段顺序约束 | YYC³ Team |
+# | v3.1.0 | 2026-05-02 | 初始版本 | YYC³ Team |

@@ -1,3 +1,27 @@
+/**
+ * file: ImageWithFallback.tsx
+ * description: 图片加载失败时的占位回退组件
+ * author: YYC³ Team
+ * version: v1.0.0
+ * created: 2026-12-18
+ * updated: 2026-12-18
+ * status: active
+ * tags: [component],[react],[fallback]
+ *
+ * copyright: YYC³ Team
+ * license: MIT
+ *
+ * brief: 图片 onError 时替换为内联 SVG 占位图，避免出现破图图标。
+ *
+ * details:
+ * - 通过 didError 状态记录加载失败，失败后渲染占位 SVG
+ * - 占位 SVG 以 data URI 内联，无需额外网络请求
+ *
+ * dependencies: react
+ * exports: ImageWithFallback
+ * notes: Figma Make 平台基础组件，业务代码通常无需直接引用。
+ */
+
 import React, { useState } from 'react'
 
 const ERROR_IMG_SRC =

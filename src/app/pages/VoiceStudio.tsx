@@ -108,6 +108,9 @@ export default function VoiceStudio() {
 
   // 卸载时释放麦克风、音频、对象 URL 与定时器
   useEffect(() => {
+    // 捕获 Set 引用：ref.current 的 Set 实例本身不会被重赋值，仅做增删
+    const objectUrls = objectUrlsRef.current;
+
     return () => {
       // 先置卸载标志，阻止 stop() 触发的 onstop 继续创建资源
       isUnmountedRef.current = true;
@@ -125,8 +128,8 @@ export default function VoiceStudio() {
         audioRef.current = null;
       }
       // 直接回收已登记的对象 URL，不依赖 state updater 在卸载后仍被调用
-      objectUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
-      objectUrlsRef.current.clear();
+      objectUrls.forEach(url => URL.revokeObjectURL(url));
+      objectUrls.clear();
     };
   }, []);
 

@@ -1,21 +1,23 @@
 /**
  * file: routes.tsx
- * description: 路由表 — 应用页面路由与 404 兜底
+ * description: 路由表 — 应用页面路由、懒加载与 404 兜底
  * author: YYC³ Team
- * version: v1.1.0
+ * version: v1.2.0
  * created: 2026-12-18
  * updated: 2026-12-18
  * status: active
- * tags: [config],[react],[routing]
+ * tags: [config],[react],[routing],[performance]
  *
  * copyright: YYC³ Team
  * license: MIT
  *
- * brief: 定义基于 createBrowserRouter 的路由表，所有页面挂载在 Layout 之下。
+ * brief: 定义基于 createBrowserRouter 的路由表，页面级懒加载缩小首屏体积。
  *
  * details:
- * - 六个功能页面：首页、创作、人声工作室、制作中心、我的曲库、热门
+ * - 六个功能页面按路由懒加载（React.lazy + dynamic import）
+ * - 使用 react-router 的 lazy 路由属性（组件随 chunk 一起传输）
  * - 增加 path: '*' 兜底路由，未知路径渲染 404 页面
+ * - 首页保持静态导入以保 LCP；其余页面全部按需加载
  *
  * dependencies: react-router, ./components/Layout, ./pages/*
  * exports: router
@@ -25,25 +27,58 @@
 import { createBrowserRouter } from 'react-router';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
-import Create from './pages/Create';
-import VoiceStudio from './pages/VoiceStudio';
-import ProductionStudio from './pages/ProductionStudio';
-import Library from './pages/Library';
-import Trending from './pages/Trending';
-import NotFound from './pages/NotFound';
 
 export const router = createBrowserRouter([
   {
     path: '/',
     Component: Layout,
     children: [
+      // 首页：静态导入，首屏直达，保 LCP
       { index: true, Component: Home },
-      { path: 'create', Component: Create },
-      { path: 'voice', Component: VoiceStudio },
-      { path: 'production', Component: ProductionStudio },
-      { path: 'library', Component: Library },
-      { path: 'trending', Component: Trending },
-      { path: '*', Component: NotFound },
+
+      // 其余页面：懒加载，减小首屏 JS 体积
+      {
+        path: 'create',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/Create');
+          return { Component };
+        },
+      },
+      {
+        path: 'voice',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/VoiceStudio');
+          return { Component };
+        },
+      },
+      {
+        path: 'production',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/ProductionStudio');
+          return { Component };
+        },
+      },
+      {
+        path: 'library',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/Library');
+          return { Component };
+        },
+      },
+      {
+        path: 'trending',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/Trending');
+          return { Component };
+        },
+      },
+      {
+        path: '*',
+        lazy: async () => {
+          const { default: Component } = await import('./pages/NotFound');
+          return { Component };
+        },
+      },
     ],
   },
 ]);
