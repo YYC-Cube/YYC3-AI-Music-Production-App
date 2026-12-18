@@ -1,0 +1,56 @@
+#!/bin/sh
+# file: pre-commit
+# description: 提交前门禁 — 快速校验（i18n / lint / typecheck / test）
+# author: YYC³ Team
+# version: v1.0.0
+# created: 2026-12-19
+# updated: 2026-12-19
+# status: active
+# tags: [script],[git-hook],[quality]
+#
+# brief: 在提交进入仓库前拦截最常见缺陷，避免推到远程才被 CI 打回。
+#
+# details:
+# - 跳过条件：SKIP_HOOKS=1（紧急修复场景，事后必须补跑 pnpm run verify）
+# - 执行顺序按「失败概率 × 执行速度」排列：i18n 最快 → lint → typecheck → test
+# - 构建不进 pre-commit（秒级门禁原则），由 CI 与 verify 承担
+#
+# copyright: YYC³ Team
+# license: MIT
+
+set -e
+
+if [ "$SKIP_HOOKS" = "1" ]; then
+  echo "⏭  SKIP_HOOKS=1，跳过提交门禁（事后请补跑 pnpm run verify）"
+  exit 0
+fi
+
+echo "── 提交门禁 ──────────────────────────────"
+
+echo "  [1/4] i18n 词条一致性…"
+node scripts/check-i18n-coverage.mjs > /dev/null || {
+  echo "  ✗ i18n 校验失败：node scripts/check-i18n-coverage.mjs 查看详情"
+  exit 1
+}
+echo "  ✓ i18n OK"
+
+echo "  [2/4] ESLint…"
+node node_modules/eslint/bin/eslint.js . > /dev/null 2>&1 || {
+  echo "  ✗ ESLint 失败：pnpm run lint 查看详情"
+  exit 1
+}
+echo "  ✓ lint OK"
+
+echo "  [3/4] TypeScript…"
+node node_modules/typescript/bin/tsc --noEmit || exit 1
+echo "  ✓ typecheck OK"
+
+echo "  [4/4] 单元测试…"
+node node_modules/vitest/vitest.mjs run > /dev/null 2>&1 || {
+  echo "  ✗ 单元测试失败：pnpm run test 查看详情"
+  exit 1
+}
+echo "  ✓ test OK"
+
+echo "──────────────────────────────────────────"
+echo "  ✓ 提交门禁通过"

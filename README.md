@@ -111,13 +111,15 @@ pnpm dev
 ### 质量门禁 / Quality Gates
 
 ```bash
-pnpm run check:i18n    # i18n 词条键中英一致性校验
-pnpm run typecheck     # TypeScript strict 类型检查
-pnpm run build         # 生产构建
-pnpm run preview       # 预览生产构建产物
+pnpm run verify          # i18n → typecheck → lint → test → build 一次串联
+pnpm run check:i18n      # i18n 词条键中英一致性校验
+pnpm run typecheck       # TypeScript strict 类型检查
+pnpm run lint            # ESLint + YYC³ 标头规范检查
+pnpm run test            # 单元测试（Vitest）
+pnpm run build           # 生产构建（首屏体积预算 200KB gzip 硬上限）
 ```
 
-三项门禁与 CI 使用完全相同的命令，本地通过即可确保流水线通过。
+五项门禁与 CI 使用完全相同的命令，本地通过即可确保流水线通过。提交时 `.githooks` 钩子自动拦截不合规提交；`v*.*.*` tag 触发 [Release](./.github/workflows/release.yml) 工作流部署到 GitHub Pages。
 
 ---
 
@@ -323,6 +325,9 @@ flowchart LR
 | 团队标规 | 命名规范、标头标尾、文档闭环 | [标规文档](./docs/YYC3-团队通用-标规文档/README.md) |
 | 贡献指南 | 分支、提交、门禁与 PR 流程 | [CONTRIBUTING](./CONTRIBUTING.md) |
 | 安全策略 | 漏洞披露渠道与响应等级 | [SECURITY](./SECURITY.md) |
+| 行业对标评估 | 八产品对标、能力矩阵、三阶段演进路线 | [评估文档](./docs/YYC3-项目评估-行业对标与生产闭环演进建议.md) |
+| 生产闭环总结 | 提交→运维 11 节点闭环落地与验收 | [闭环报告](./docs/YYC3-项目评估-生产闭环实施总结及评估报告.md) |
+| 监控与回滚 | 告警分级、回滚手册、巡检清单 | [运维手册](./docs/05-YYC3-项目部署-文档闭环/002-YYC3-项目部署-监控告警与回滚手册.md) |
 
 ---
 

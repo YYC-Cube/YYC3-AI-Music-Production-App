@@ -1,0 +1,38 @@
+# CODEOWNERS — 代码评审责任矩阵
+# 格式：路径 @owner
+# PR 触及以下路径时，GitHub 自动要求对应 owner 评审
+
+# 默认：全部变更需要仓库管理员评审
+*                               @YYC-Cube/admins
+
+# 依赖与构建配置变更（高风险）
+package.json                    @YYC-Cube/admins
+pnpm-lock.yaml                  @YYC-Cube/admins
+vite.figma.config.ts            @YYC-Cube/admins
+tsconfig.json                   @YYC-Cube/admins
+eslint.config.js                @YYC-Cube/admins
+vitest.config.ts                @YYC-Cube/admins
+
+# CI / 部署流水线（高风险：影响发布通道）
+.github/workflows/              @YYC-Cube/admins
+.github/dependabot.yml          @YYC-Cube/admins
+.githooks/                      @YYC-Cube/admins
+
+# 全局状态与基础设施（核心逻辑）
+src/app/context/                @YYC-Cube/admins
+src/i18n/                       @YYC-Cube/admins
+src/main.tsx                    @YYC-Cube/admins
+src/app/App.tsx                 @YYC-Cube/admins
+src/app/routes.tsx              @YYC-Cube/admins
+
+# 页面与组件（常规评审）
+src/app/pages/                  @YYC-Cube/admins
+src/app/components/             @YYC-Cube/admins
+src/app/utils/                  @YYC-Cube/admins
+
+# 团队标规文档（基线，变更需评审）
+docs/YYC3-团队通用-标规文档/    @YYC-Cube/admins
+
+# 测试与校验脚本
+scripts/                        @YYC-Cube/admins
+src/**/__tests__/               @YYC-Cube/admins

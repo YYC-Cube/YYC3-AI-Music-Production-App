@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ── 生产发布：tag 触发 → 全门禁 → Pages 部署 ──────────────────────
+  deploy:
+    name: 生产发布（GitHub Pages）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: production
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # 发布前完整复跑门禁：发布通道不受 main CI 绿标缓存影响
+      - name: 发布前门禁 — i18n
+        run: pnpm run check:i18n
+
+      - name: 发布前门禁 — Lint / 类型 / 测试
+        run: |
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run test
+
+      - name: 生产构建
+        run: pnpm run build
+
+      - name: 首屏体积预算检查
+        run: |
+          MAIN_JS=$(ls dist/assets/index-*.js | head -1)
+          SIZE=$(gzip -c "$MAIN_JS" | wc -c)
+          LIMIT=$((200 * 1024))
+          echo "主 chunk gzip: $(( SIZE / 1024 )) KB / 上限 200 KB"
+          [ "$SIZE" -le "$LIMIT" ] || { echo "::error::体积超预算"; exit 1; }
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上传 Pages 产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: 记录发布元数据（供回滚对照）
+        run: |
+          echo "## 🚀 YYC³ Music 发布完成" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| 项 | 值 |" >> $GITHUB_STEP_SUMMARY
+          echo "| ---- | ---- |" >> $GITHUB_STEP_SUMMARY
+          echo "| 版本 | \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| 提交 | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| 线上地址 | ${{ steps.deployment.outputs.page_url }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "回滚：删除本 tag 并推送旧 tag 即可触发上一版本重新部署，详见 docs/05-部署运维" >> $GITHUB_STEP_SUMMARY

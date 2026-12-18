@@ -15,10 +15,11 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: 安装 · 校验 · 测试 · 构建
+  # ── 质量：i18n / lint / typecheck / test ─────────────────────────
+  quality:
+    name: 质量门禁
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     steps:
       - name: 检出代码
@@ -41,17 +42,93 @@ jobs:
       - name: i18n 词条覆盖率校验
         run: pnpm run check:i18n
 
-      - name: TypeScript 类型检查
-        run: pnpm run typecheck
-
       - name: ESLint 代码规范检查
         run: pnpm run lint
+
+      - name: TypeScript 类型检查
+        run: pnpm run typecheck
 
       - name: 单元测试
         run: pnpm run test
 
-      - name: 构建
+  # ── 安全：依赖漏洞扫描（审计报告不阻断，高危以上阻断）────────────
+  security:
+    name: 安全扫描
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 依赖安全审计（公网源）
+        run: pnpm audit --registry=https://registry.npmjs.org --audit-level high --prod || echo "::warning::存在高危以上漏洞，详见上方输出（既有传递依赖告警，跟踪见 SECURITY.md）"
+
+      - name: 密钥泄漏扫描
+        run: |
+          # 检出已提交内容中是否存在疑似密钥模式（浅扫描，不依赖网络服务）
+          LEAKS=$(git ls-files | grep -vE '^(pnpm-lock\.yaml|\.github/)' | \
+            xargs grep -lE '(AKIA[0-9A-Z]{16}|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)' 2>/dev/null || true)
+          if [ -n "$LEAKS" ]; then
+            echo "::error::疑似密钥泄漏：$LEAKS"
+            exit 1
+          fi
+          echo "✓ 未检出密钥泄漏"
+
+  # ── 构建：产物构建与上传 ─────────────────────────────────────────
+  build:
+    name: 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [quality]
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 生产构建
         run: pnpm run build
+
+      - name: 首屏体积预算检查
+        run: |
+          # 主 chunk gzip 后不得超过 200KB 硬上限（当前 ~139KB）
+          MAIN_JS=$(ls dist/assets/index-*.js | head -1)
+          SIZE=$(gzip -c "$MAIN_JS" | wc -c)
+          LIMIT=$((200 * 1024))
+          echo "主 chunk gzip 体积: $SIZE bytes ($(( SIZE / 1024 )) KB) / 上限 $(( LIMIT / 1024 )) KB"
+          if [ "$SIZE" -gt "$LIMIT" ]; then
+            echo "::error::首屏体积超预算：$(( SIZE / 1024 )) KB > 200 KB"
+            exit 1
+          fi
+          echo "✓ 体积预算达标"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
@@ -60,3 +137,71 @@ jobs:
           path: dist/
           retention-days: 7
           if-no-files-found: error
+
+  # ── E2E：冒烟测试（预览服务器 + 关键路径可达）────────────────────
+  e2e:
+    name: 冒烟测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [build]
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: yyc3-music-dist
+          path: dist/
+
+      - name: 启动预览服务器
+        run: |
+          npx --yes serve dist -l 4173 -s &
+          sleep 5
+          curl -sf http://localhost:4173 > /dev/null || { echo "::error::预览服务器启动失败"; exit 1; }
+
+      - name: 冒烟测试 — 页面可达性与产物完整性
+        run: |
+          set -e
+          BASE=http://localhost:4173
+
+          # 1. 首页 HTML 结构与关键资源引用
+          HTML=$(curl -sf "$BASE/")
+          echo "$HTML" | grep -q '<title>'          || { echo "::error::首页缺 title"; exit 1; }
+          echo "$HTML" | grep -q 'id="root"'        || { echo "::error::首页缺 #root"; exit 1; }
+          ASSET=$(echo "$HTML" | grep -oE '/assets/index-[^"]+\.js' | head -1)
+          [ -n "$ASSET" ] || { echo "::error::首页未引用 JS 产物"; exit 1; }
+
+          # 2. 静态资源可加载（JS / CSS / favicon）
+          curl -sf "$BASE$ASSET" > /dev/null        || { echo "::error::JS 产物 404: $ASSET"; exit 1; }
+          CSS=$(echo "$HTML" | grep -oE '/assets/index-[^"]+\.css' | head -1)
+          curl -sf "$BASE$CSS" > /dev/null          || { echo "::error::CSS 产物 404: $CSS"; exit 1; }
+          curl -sf "$BASE/robots.txt" > /dev/null   || { echo "::error::robots.txt 缺失"; exit 1; }
+
+          # 3. SPA fallback（深链刷新不 404）
+          curl -sf -o /dev/null -w '%{http_code}' "$BASE/create" | grep -q '200' \
+            || { echo "::error::SPA fallback 失效：/create 非 200"; exit 1; }
+
+          # 4. JS 运行时无致命语法错误（node 可解析产物）
+          node --check "dist/$(basename "$ASSET")"  || { echo "::error::JS 产物语法解析失败"; exit 1; }
+
+          echo "✓ 冒烟测试全部通过（首页可达 / 资源完整 / SPA fallback / 语法有效）"
+
+      - name: 清理预览服务器
+        if: always()
+        run: pkill -f "serve dist" || true

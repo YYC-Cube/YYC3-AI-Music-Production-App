@@ -25,6 +25,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
+import { initMonitoring } from './app/utils/monitoring';
 import './styles/index.css';
 
 const rootElement = document.getElementById('root');
@@ -32,6 +33,9 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('未找到根节点 #root，请检查 index.html 是否正确引入了构建产物');
 }
+
+// 前端监控：Web Vitals + 运行时错误（零依赖，生产态静默队列）
+initMonitoring();
 
 createRoot(rootElement).render(
   <StrictMode>

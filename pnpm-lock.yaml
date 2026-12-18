@@ -210,9 +210,6 @@ importers:
       eslint:
         specifier: 9.18.0
         version: 9.18.0(jiti@2.6.0)
-      eslint-plugin-header:
-        specifier: 3.1.1
-        version: 3.1.1(eslint@9.18.0(jiti@2.6.0))
       eslint-plugin-react-hooks:
         specifier: 5.1.0
         version: 5.1.0(eslint@9.18.0(jiti@2.6.0))
@@ -2182,11 +2179,6 @@ packages:
   escape-string-regexp@4.0.0:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
-
-  eslint-plugin-header@3.1.1:
-    resolution: {integrity: sha512-9vlKxuJ4qf793CmeeSrZUvVClw6amtpghq3CuWcB5cUNnWHQhgcqy5eF8oVKFk1G3Y/CbchGfEaw3wiIJaNmVg==}
-    peerDependencies:
-      eslint: '>=7.7.0'
 
   eslint-plugin-react-hooks@5.1.0:
     resolution: {integrity: sha512-mpJRtPgHN2tNAvZ35AMfqeB3Xqeo273QxrHJsbBEPWODRM4r0yB6jfoROqKEYrOn27UtRPpcpHc2UqyBSuUNTw==}
@@ -5276,10 +5268,6 @@ snapshots:
   escalade@3.2.0: {}
 
   escape-string-regexp@4.0.0: {}
-
-  eslint-plugin-header@3.1.1(eslint@9.18.0(jiti@2.6.0)):
-    dependencies:
-      eslint: 9.18.0(jiti@2.6.0)
 
   eslint-plugin-react-hooks@5.1.0(eslint@9.18.0(jiti@2.6.0)):
     dependencies:

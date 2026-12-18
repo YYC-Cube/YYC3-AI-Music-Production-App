@@ -69,8 +69,8 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
 
-      // 禁止残留调试语句
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // 禁止残留调试语句（info 供监控/诊断日志使用）
+      'no-console': ['warn', { allow: ['info', 'warn', 'error'] }],
       'no-debugger': 'error',
 
       // 禁止显式 any

@@ -1,0 +1,50 @@
+#!/bin/sh
+# file: commit-msg
+# description: 提交信息规范校验 — Conventional Commits 格式
+# author: YYC³ Team
+# version: v1.0.0
+# created: 2026-12-19
+# updated: 2026-12-19
+# status: active
+# tags: [script],[git-hook],[convention]
+#
+# brief: 校验提交信息符合 <type>(<scope>): <subject> 约定，阻断不合规提交。
+#
+# details:
+# - 合法 type：feat fix docs style refactor perf test build ci chore revert
+# - Merge / Revert / Init 提交豁免
+# - 跳过条件：SKIP_HOOKS=1
+#
+# copyright: YYC³ Team
+# license: MIT
+
+set -e
+
+if [ "$SKIP_HOOKS" = "1" ]; then
+  exit 0
+fi
+
+COMMIT_MSG_FILE="$1"
+FIRST_LINE=$(head -1 "$COMMIT_MSG_FILE")
+
+# 豁免：合并、回滚与初始化提交
+case "$FIRST_LINE" in
+  "Merge "*|"Revert "*|"Init"*) exit 0 ;;
+esac
+
+# Conventional Commits 正则
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?: .{1,100}$'
+
+if ! echo "$FIRST_LINE" | grep -qE "$PATTERN"; then
+  echo "✗ 提交信息不符合 Conventional Commits 规范"
+  echo ""
+  echo "  当前：$FIRST_LINE"
+  echo "  格式：<type>(<scope>): <subject>"
+  echo "  合法 type：feat fix docs style refactor perf test build ci chore revert"
+  echo ""
+  echo "  示例：feat(player): 支持键盘调节播放进度"
+  echo "        fix(i18n): 修复中文缺失词条"
+  echo ""
+  echo "  跳过：SKIP_HOOKS=1 git commit …（不推荐）"
+  exit 1
+fi
