@@ -43,3 +43,9 @@ select option {
   background: #1a1a2e;
   color: #d1d5db;
 }
+
+/* Global scrollbar — extracted from Layout component inline styles */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2a40; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a60; }

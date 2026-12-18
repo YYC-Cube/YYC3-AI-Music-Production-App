@@ -1,17 +1,38 @@
-import { useState, useEffect } from 'react';
+/**
+ * file: AudioPlayer.tsx
+ * description: 底部播放条 — 曲目信息、播放控制、进度与音量
+ * author: YYC³ Team
+ * version: v1.1.0
+ * created: 2026-12-18
+ * updated: 2026-12-18
+ * status: active
+ * tags: [component],[react],[i18n],[audio]
+ *
+ * copyright: YYC³ Team
+ * license: MIT
+ *
+ * brief: 固定在底部的全局播放条，提供播放控制、进度拖拽、音量调节与波形展开。
+ *
+ * details:
+ * - 进度与音量改用 input[type=range]，天然支持键盘操作与读屏
+ * - 所有纯图标按钮补齐 aria-label 与 aria-pressed
+ * - 文案走 useI18n，支持中英双语
+ *
+ * dependencies: react, lucide-react, motion/react, ../context/I18nContext, ../context/PlayerContext, ./WaveformVisualizer
+ * exports: AudioPlayer
+ * notes: 波形展开态与播放条共享 currentTime，展开不重置进度。
+ */
+
+import { useState } from 'react';
 import {
   Play, Pause, SkipBack, SkipForward, Volume2, VolumeX,
   Shuffle, Repeat, Heart, ListMusic, Maximize2,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { usePlayer } from '../context/PlayerContext';
+import { useI18n } from '../context/I18nContext';
 import { WaveformVisualizer } from './WaveformVisualizer';
-
-function formatTime(s: number) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${m}:${String(sec).padStart(2, '0')}`;
-}
+import { formatDuration } from '../utils/format';
 
 export function AudioPlayer() {
   const {
@@ -19,16 +40,20 @@ export function AudioPlayer() {
     setCurrentTime, setVolume, togglePlay, nextSong, prevSong,
     likedSongs, toggleLike,
   } = usePlayer();
+  const { t } = useI18n();
 
   const [isShuffle, setIsShuffle] = useState(false);
   const [isRepeat, setIsRepeat] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const progress = currentSong ? (currentTime / currentSong.duration) * 100 : 0;
+  const duration = currentSong?.duration ?? 0;
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   const isLiked = currentSong ? likedSongs.includes(currentSong.id) : false;
 
   if (!currentSong) return null;
+
+  const effectiveVolume = isMuted ? 0 : volume;
 
   return (
     <motion.div
@@ -70,10 +95,16 @@ export function AudioPlayer() {
             <p className="text-gray-500 text-xs truncate">{currentSong.genre}</p>
           </div>
           <button
+            type="button"
             className="flex-shrink-0 ml-1"
-            onClick={() => currentSong && toggleLike(currentSong.id)}
+            onClick={() => toggleLike(currentSong.id)}
+            aria-label={`${t('player.like')}: ${currentSong.title}`}
+            aria-pressed={isLiked}
           >
-            <Heart className={`w-4 h-4 transition-colors ${isLiked ? 'fill-pink-500 text-pink-500' : 'text-gray-600 hover:text-pink-400'}`} />
+            <Heart
+              className={`w-4 h-4 transition-colors ${isLiked ? 'fill-pink-500 text-pink-500' : 'text-gray-600 hover:text-pink-400'}`}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
@@ -82,91 +113,121 @@ export function AudioPlayer() {
           {/* Buttons */}
           <div className="flex items-center gap-4">
             <button
+              type="button"
               onClick={() => setIsShuffle(!isShuffle)}
+              aria-label={t('player.shuffle')}
+              aria-pressed={isShuffle}
               className={`transition-colors ${isShuffle ? 'text-violet-400' : 'text-gray-600 hover:text-gray-300'}`}
             >
-              <Shuffle className="w-4 h-4" />
+              <Shuffle className="w-4 h-4" aria-hidden="true" />
             </button>
-            <button onClick={prevSong} className="text-gray-400 hover:text-white transition-colors">
-              <SkipBack className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={prevSong}
+              aria-label={t('player.previous')}
+              className="text-gray-400 hover:text-white transition-colors"
+            >
+              <SkipBack className="w-5 h-5" aria-hidden="true" />
             </button>
             <motion.button
+              type="button"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={togglePlay}
+              aria-label={isPlaying ? t('player.pause') : t('player.play')}
               className="w-10 h-10 rounded-full bg-violet-600 hover:bg-violet-500 flex items-center justify-center transition-colors"
             >
               {isPlaying ? (
-                <Pause className="w-5 h-5 text-white" />
+                <Pause className="w-5 h-5 text-white" aria-hidden="true" />
               ) : (
-                <Play className="w-5 h-5 text-white ml-0.5" />
+                <Play className="w-5 h-5 text-white ml-0.5" aria-hidden="true" />
               )}
             </motion.button>
-            <button onClick={nextSong} className="text-gray-400 hover:text-white transition-colors">
-              <SkipForward className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={nextSong}
+              aria-label={t('player.next')}
+              className="text-gray-400 hover:text-white transition-colors"
+            >
+              <SkipForward className="w-5 h-5" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => setIsRepeat(!isRepeat)}
+              aria-label={t('player.repeat')}
+              aria-pressed={isRepeat}
               className={`transition-colors ${isRepeat ? 'text-violet-400' : 'text-gray-600 hover:text-gray-300'}`}
             >
-              <Repeat className="w-4 h-4" />
+              <Repeat className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           {/* Progress */}
           <div className="flex items-center gap-3 w-full max-w-xl">
-            <span className="text-xs text-gray-600 w-8 text-right">{formatTime(currentTime)}</span>
-            <div
-              className="flex-1 h-1 bg-white/10 rounded-full cursor-pointer relative group"
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const pct = x / rect.width;
-                setCurrentTime(Math.floor(pct * currentSong.duration));
+            <span className="text-xs text-gray-600 w-8 text-right tabular-nums">
+              {formatDuration(currentTime)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={duration}
+              step={1}
+              value={Math.min(currentTime, duration)}
+              onChange={(e) => setCurrentTime(Number(e.target.value))}
+              aria-label={t('player.progress')}
+              className="flex-1 h-1 bg-white/10 rounded-full cursor-pointer appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-violet-500/50"
+              style={{
+                background: `linear-gradient(to right, #8b5cf6 0%, #a78bfa ${progress}%, rgba(255,255,255,0.1) ${progress}%)`,
               }}
-            >
-              <div
-                className="h-full bg-gradient-to-r from-violet-600 to-violet-400 rounded-full relative"
-                style={{ width: `${progress}%` }}
-              >
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white opacity-0 group-hover:opacity-100 transition-opacity -translate-x-0.5 shadow-lg shadow-violet-500/50" />
-              </div>
-            </div>
-            <span className="text-xs text-gray-600 w-8">{formatTime(currentSong.duration)}</span>
+            />
+            <span className="text-xs text-gray-600 w-8 tabular-nums">{formatDuration(duration)}</span>
           </div>
         </div>
 
         {/* Right controls */}
         <div className="flex items-center gap-3 w-52 justify-end flex-shrink-0">
-          <button className="text-gray-600 hover:text-gray-300 transition-colors">
-            <ListMusic className="w-4 h-4" />
+          <button
+            type="button"
+            aria-label={t('player.playlist')}
+            className="text-gray-600 hover:text-gray-300 transition-colors"
+          >
+            <ListMusic className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={() => setIsMuted(!isMuted)}
+            aria-label={isMuted ? t('player.unmute') : t('player.mute')}
+            aria-pressed={isMuted}
             className="text-gray-600 hover:text-gray-300 transition-colors"
           >
-            {isMuted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {effectiveVolume === 0
+              ? <VolumeX className="w-4 h-4" aria-hidden="true" />
+              : <Volume2 className="w-4 h-4" aria-hidden="true" />}
           </button>
-          <div
-            className="w-24 h-1 bg-white/10 rounded-full cursor-pointer relative group"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const x = e.clientX - rect.left;
-              setVolume(Math.round((x / rect.width) * 100));
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={effectiveVolume}
+            onChange={(e) => {
+              setVolume(Number(e.target.value));
+              setIsMuted(false);
             }}
-          >
-            <div
-              className="h-full bg-violet-500 rounded-full relative"
-              style={{ width: `${isMuted ? 0 : volume}%` }}
-            >
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white opacity-0 group-hover:opacity-100 transition-opacity -translate-x-0.5" />
-            </div>
-          </div>
+            aria-label={t('player.volume')}
+            className="w-24 h-1 bg-white/10 rounded-full cursor-pointer appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+            style={{
+              background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${effectiveVolume}%, rgba(255,255,255,0.1) ${effectiveVolume}%)`,
+            }}
+          />
           <button
+            type="button"
             onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? t('player.collapse') : t('player.expand')}
+            aria-expanded={expanded}
             className="text-gray-600 hover:text-gray-300 transition-colors"
           >
-            <Maximize2 className="w-4 h-4" />
+            <Maximize2 className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>

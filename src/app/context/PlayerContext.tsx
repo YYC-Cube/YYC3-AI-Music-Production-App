@@ -1,4 +1,39 @@
-import React, { createContext, useContext, useState, useRef, useCallback } from 'react';
+/**
+ * file: PlayerContext.tsx
+ * description: 全局播放器上下文 — 播放状态、队列、收藏与曲库管理
+ * author: YYC³ Team
+ * version: v1.1.0
+ * created: 2026-12-18
+ * updated: 2026-12-18
+ * status: active
+ * tags: [store],[react],[audio],[player]
+ *
+ * copyright: YYC³ Team
+ * license: MIT
+ *
+ * brief: 维护全局播放状态（当前曲目、进度、音量、队列、收藏、曲库），供所有页面共享。
+ *
+ * details:
+ * - 播放进度由单一 setInterval 推进，创建前先清理旧定时器，杜绝多计时器并发
+ * - 组件卸载时清理定时器与待执行的 timeout，避免内存泄漏
+ * - currentSong 通过 ref 同步给定时器回调，避免闭包捕获过期曲目
+ * - nextSong / prevSong 对空队列与曲目不在队列中的情况做了防御
+ *
+ * dependencies: react
+ * exports: PlayerProvider, usePlayer, INITIAL_SONGS, Song
+ * notes: 曲目 id 为字符串，预置曲目使用 '1'~'8'。
+ */
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export interface Song {
   id: string;
@@ -153,36 +188,95 @@ const INITIAL_SONGS: Song[] = [
   },
 ];
 
-export function PlayerProvider({ children }: { children: React.ReactNode }) {
+/**
+ * 播放器上下文提供者。
+ * @param children 子组件树
+ */
+export function PlayerProvider({ children }: { children: ReactNode }) {
   const [currentSong, setCurrentSongState] = useState<Song | null>(INITIAL_SONGS[2]);
   const [isPlaying, setIsPlayingState] = useState(false);
-  const [currentTime, setCurrentTime] = useState(47);
+  const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(80);
   const [queue, setQueue] = useState<Song[]>(INITIAL_SONGS);
   const [likedSongs, setLikedSongs] = useState<string[]>([]);
   const [mySongs, setMySongs] = useState<Song[]>([INITIAL_SONGS[7]]);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const setIsPlaying = useCallback((playing: boolean) => {
-    setIsPlayingState(playing);
-    if (playing) {
-      timerRef.current = setInterval(() => {
-        setCurrentTime(prev => {
-          if (currentSong && prev >= currentSong.duration) {
-            clearInterval(timerRef.current!);
-            setIsPlayingState(false);
-            return 0;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const playTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** 供定时器回调读取最新曲目，避免闭包捕获过期值 */
+  const currentSongRef = useRef<Song | null>(currentSong);
+
+  useEffect(() => {
+    currentSongRef.current = currentSong;
   }, [currentSong]);
 
+  /** 清理所有计时器 */
+  const clearTimers = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (playTimeoutRef.current) {
+      clearTimeout(playTimeoutRef.current);
+      playTimeoutRef.current = null;
+    }
+  }, []);
+
+  // 组件卸载时清理定时器，避免内存泄漏与 setState 警告
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (playTimeoutRef.current) {
+        clearTimeout(playTimeoutRef.current);
+        playTimeoutRef.current = null;
+      }
+    };
+  }, []);
+
+  const setIsPlaying = useCallback(
+    (playing: boolean) => {
+      setIsPlayingState(playing);
+
+      if (playing) {
+        // 先清理旧计时器，避免并发多计时器导致进度倍速
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+
+        timerRef.current = setInterval(() => {
+          setCurrentTime(prev => {
+            const song = currentSongRef.current;
+            if (song && prev >= song.duration) {
+              if (timerRef.current) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+              }
+              setIsPlayingState(false);
+              return 0;
+            }
+            return prev + 1;
+          });
+        }, 1000);
+      } else {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+      }
+    },
+    [],
+  );
+
   const setCurrentSong = useCallback((song: Song) => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    currentSongRef.current = song;
     setCurrentSongState(song);
     setCurrentTime(0);
   }, []);
@@ -191,50 +285,97 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setIsPlaying(!isPlaying);
   }, [isPlaying, setIsPlaying]);
 
-  const playSong = useCallback((song: Song) => {
-    setCurrentSong(song);
-    setTimeout(() => setIsPlaying(true), 100);
-  }, [setCurrentSong, setIsPlaying]);
+  const playSong = useCallback(
+    (song: Song) => {
+      setCurrentSong(song);
+      // 清理可能存在的延迟播放任务
+      if (playTimeoutRef.current) {
+        clearTimeout(playTimeoutRef.current);
+        playTimeoutRef.current = null;
+      }
+      playTimeoutRef.current = setTimeout(() => {
+        playTimeoutRef.current = null;
+        setIsPlaying(true);
+      }, 100);
+    },
+    [setCurrentSong, setIsPlaying],
+  );
 
   const nextSong = useCallback(() => {
+    if (queue.length === 0) return;
     const idx = queue.findIndex(s => s.id === currentSong?.id);
-    const next = queue[(idx + 1) % queue.length];
-    playSong(next);
+    // 当前曲目不在队列中时，从队首开始
+    const next = idx === -1 ? queue[0] : queue[(idx + 1) % queue.length];
+    if (next) playSong(next);
   }, [queue, currentSong, playSong]);
 
   const prevSong = useCallback(() => {
+    if (queue.length === 0) return;
     const idx = queue.findIndex(s => s.id === currentSong?.id);
-    const prev = queue[(idx - 1 + queue.length) % queue.length];
-    playSong(prev);
+    const prev = idx === -1 ? queue[0] : queue[(idx - 1 + queue.length) % queue.length];
+    if (prev) playSong(prev);
   }, [queue, currentSong, playSong]);
 
   const addToQueue = useCallback((songs: Song[]) => {
-    setQueue(prev => [...prev, ...songs.filter(s => !prev.find(p => p.id === s.id))]);
+    setQueue(prev => {
+      const existing = new Set(prev.map(s => s.id));
+      const incoming = songs.filter(s => !existing.has(s.id));
+      const incomingIds = new Set<string>();
+      const deduped = incoming.filter(s => {
+        if (incomingIds.has(s.id)) return false;
+        incomingIds.add(s.id);
+        return true;
+      });
+      return [...prev, ...deduped];
+    });
   }, []);
 
   const toggleLike = useCallback((id: string) => {
     setLikedSongs(prev =>
-      prev.includes(id) ? prev.filter(l => l !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter(l => l !== id) : [...prev, id],
     );
   }, []);
 
   const addToLibrary = useCallback((song: Song) => {
-    setMySongs(prev => prev.find(s => s.id === song.id) ? prev : [song, ...prev]);
+    setMySongs(prev => (prev.find(s => s.id === song.id) ? prev : [song, ...prev]));
   }, []);
 
-  return (
-    <PlayerContext.Provider value={{
+  const value = useMemo<PlayerContextType>(
+    () => ({
+      currentSong,
+      isPlaying,
+      currentTime,
+      volume,
+      queue,
+      setCurrentSong,
+      setIsPlaying,
+      setCurrentTime,
+      setVolume,
+      togglePlay,
+      playSong,
+      nextSong,
+      prevSong,
+      addToQueue,
+      likedSongs,
+      toggleLike,
+      mySongs,
+      addToLibrary,
+    }),
+    [
       currentSong, isPlaying, currentTime, volume, queue,
-      setCurrentSong, setIsPlaying, setCurrentTime, setVolume,
-      togglePlay, playSong, nextSong, prevSong, addToQueue,
-      likedSongs, toggleLike, mySongs, addToLibrary,
-    }}>
-      {children}
-    </PlayerContext.Provider>
+      setCurrentSong, setIsPlaying, togglePlay, playSong, nextSong, prevSong,
+      addToQueue, likedSongs, toggleLike, mySongs, addToLibrary,
+    ],
   );
+
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }
 
-export function usePlayer() {
+/**
+ * 读取播放器上下文。
+ * @throws 在 PlayerProvider 外部调用时抛出错误。
+ */
+export function usePlayer(): PlayerContextType {
   const ctx = useContext(PlayerContext);
   if (!ctx) throw new Error('usePlayer must be used within PlayerProvider');
   return ctx;

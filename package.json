@@ -1,12 +1,16 @@
 {
-  "name": "@figma/my-make-file",
+  "name": "yyc3-music",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "YYC³ AI Music Production App — 一站式 AI 音乐创作、人声录制与混音母带平台",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "vite build --config vite.figma.config.ts",
     "dev": "vite --config vite.figma.config.ts",
     "preview": "vite preview --config vite.figma.config.ts",
+    "typecheck": "tsc --noEmit",
+    "check:i18n": "node scripts/check-i18n-coverage.mjs",
     "format": "oxfmt"
   },
   "dependencies": {
@@ -41,6 +45,7 @@
     "@radix-ui/react-toggle-group": "1.1.2",
     "@radix-ui/react-toggle": "1.1.2",
     "@radix-ui/react-tooltip": "1.1.8",
+    "@yyc3/i18n-core": "3.6.1",
     "canvas-confetti": "1.9.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

@@ -1,0 +1,66 @@
+version: 2
+
+updates:
+  # 主工程依赖（根目录 package.json）
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - npm
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # 同一主版本内的常规更新合并为一个 PR，降低评审噪音
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - "*"
+    ignore:
+      # @babel/core 为传递依赖（经 @vitejs/plugin-react / babel 插件链引入），
+      # 截至当前版本尚无可用的非漏洞版本，Dependabot 对其发起安全更新会直接失败
+      # 并导致整个 security-update 工作流红标。等待上游发布修复版本后再解除忽略。
+      # 跟踪 issue: https://github.com/YYC-Cube/YYC3-AI-Music-Production-App/issues
+      - dependency-name: "@babel/core"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+
+  # .figma/backup 是 Figma Make 平台自动生成的包清单快照（非人工维护），
+  # 不参与依赖升级与安全审计，避免重复失败。
+  - package-ecosystem: npm
+    directory: "/.figma/backup"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 0
+    labels:
+      - dependencies
+      - platform-generated
+    ignore:
+      - dependency-name: "*"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Shanghai
+    labels:
+      - dependencies
+      - github-actions
+    groups:
+      github-actions:
+        patterns:
+          - "*"
