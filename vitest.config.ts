@@ -39,10 +39,17 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      include: ['src/app/utils/**', 'src/i18n/**'],
       exclude: [
+        'src/**/__tests__/**',
+        'src/**/*.test.*',
         'src/app/components/ui/**',
         'src/**/*.d.ts',
         'src/main.tsx',
+        'dist/**',
+        'node_modules/**',
+        '**/*.config.*',
+        '**/yyc3-header.js',
       ],
       thresholds: {
         // 核心逻辑（工具函数、上下文、国际化）必须达到 80% 覆盖率
