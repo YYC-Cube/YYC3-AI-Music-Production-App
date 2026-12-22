@@ -49,6 +49,7 @@
 [![Security](https://img.shields.io/badge/Security-Policy-8b5cf6?style=flat-square)](./SECURITY.md)
 [![Last Commit](https://img.shields.io/github/last-commit/YYC-Cube/YYC3-AI-Music-Production-App?style=flat-square&logo=git)](https://github.com/YYC-Cube/YYC3-AI-Music-Production-App/commits/main)
 [![Stars](https://img.shields.io/github/stars/YYC-Cube/YYC3-AI-Music-Production-App?style=flat-square)](https://github.com/YYC-Cube/YYC3-AI-Music-Production-App/stargazers)
+[![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)](./vitest.config.ts) <!-- yyc3:coverage-badge -->
 
 ---
 

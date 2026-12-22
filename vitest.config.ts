@@ -38,7 +38,7 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      reporter: ['text', 'html', "json-summary"],
       include: ['src/app/utils/**', 'src/i18n/**'],
       exclude: [
         'src/**/__tests__/**',
