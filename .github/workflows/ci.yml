@@ -48,8 +48,8 @@ jobs:
       - name: TypeScript 类型检查
         run: pnpm run typecheck
 
-      - name: 单元测试
-        run: pnpm run test
+      - name: 单元测试（含覆盖率门禁）
+        run: pnpm run test:coverage
 
   # ── 安全：依赖漏洞扫描（审计报告不阻断，高危以上阻断）────────────
   security:
