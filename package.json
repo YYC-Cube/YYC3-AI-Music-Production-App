@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "verify": "pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "coverage:badge": "node scripts/update-coverage-badge.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

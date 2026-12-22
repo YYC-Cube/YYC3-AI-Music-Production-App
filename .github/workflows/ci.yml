@@ -50,6 +50,8 @@ jobs:
 
       - name: 单元测试（含覆盖率门禁）
         run: pnpm run test:coverage
+      - name: Coverage badge check
+        run: node scripts/update-coverage-badge.mjs --check
 
   # ── 安全：依赖漏洞扫描（审计报告不阻断，高危以上阻断）────────────
   security:
