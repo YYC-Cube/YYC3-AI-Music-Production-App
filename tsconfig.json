@@ -32,7 +32,5 @@
     "vite.config.ts",
     "vite.figma.config.ts"
   ],
-  "exclude": [
-    "src/app/components/ui/chart.tsx"
-  ]
+  "exclude": []
 }
