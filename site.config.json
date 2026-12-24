@@ -1,10 +1,15 @@
 {
-  "description": "Create and produce music with AI-powered tools offering voice recording uploads and both automated and manual production options for seamless creativity.",
+  "description": "一站式 AI 音乐创作、人声录制、混音母带与作品管理平台。",
   "robots": {
     "index": false
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
+  },
+  "title": "YYC³ AI 音乐制作平台",
+  "language": "zh-CN",
+  "icons": {
+    "icon": "/yyc3-icons/favicon/favicon.ico"
   }
 }

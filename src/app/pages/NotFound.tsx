@@ -33,8 +33,10 @@ export default function NotFound() {
   return (
     <div className="min-h-full flex flex-col items-center justify-center px-8 text-center">
       <img
-        src="/yyc3-icons/android/mipmap-xxxhdpi/ic_launcher.png"
+        src="/yyc3-icons/web/favicon-128.png"
         alt="YYC³ AI Music Production App"
+        width={64}
+        height={64}
         className="w-16 h-16 rounded-2xl object-contain mb-6"
       />
       <p className="text-7xl font-bold text-violet-500/30 leading-none mb-4">404</p>
