@@ -53,8 +53,10 @@ export function Sidebar() {
       {/* Logo — YYC³ 应用图标（public/yyc3-icons） */}
       <div className="px-5 py-5 flex items-center gap-2.5">
         <img
-          src="/yyc3-icons/android/mipmap-xxxhdpi/ic_launcher.png"
+          src="/yyc3-icons/web/favicon-64.png"
           alt="YYC³ AI Music Production App"
+          width={32}
+          height={32}
           className="w-8 h-8 rounded-xl flex-shrink-0 object-contain"
         />
         <div>

@@ -70,8 +70,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         className="min-h-screen flex flex-col items-center justify-center px-8 text-center bg-[#0a0a12]"
       >
         <img
-          src="/yyc3-icons/android/mipmap-xxxhdpi/ic_launcher.png"
+          src="/yyc3-icons/web/favicon-128.png"
           alt="YYC³ AI Music Production App"
+          width={56}
+          height={56}
           className="w-14 h-14 rounded-2xl object-contain mb-6"
         />
         <h1 className="text-xl text-white mb-2" style={{ fontWeight: 700 }}>
