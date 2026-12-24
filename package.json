@@ -5,6 +5,7 @@
   "description": "YYC³ AI Music Production App — 一站式 AI 音乐创作、人声录制与混音母带平台",
   "license": "MIT",
   "type": "module",
+  "keywords": ["yyc3-music", "ai", "ai-family", "composition", "coverage-gated", "daw", "music", "music-app", "production", "react", "typescript", "yanyucloudcube", "yyc3"],
   "scripts": {
     "build": "vite build --config vite.figma.config.ts",
     "dev": "vite --config vite.figma.config.ts",
