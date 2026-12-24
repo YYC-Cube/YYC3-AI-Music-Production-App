@@ -57,3 +57,6 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# 本地工具状态（Mimosa 扫描器等）
+.mimosa/
